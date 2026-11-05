@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rheinpegel Bonn</title>
+<meta name="description" content="Aktueller Wasserstand des Rheins am Pegel Bonn, Verlauf und Tabelle seit 2000.">
+<meta name="theme-color" content="#0b5570">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* Aufbau: eine Bildschirmseite je Reiter, feste Leiste unten, Rhein-Blau mit roter Pegelmarke */
+:root {
+  --bg: #f1f5f6; --surface: #ffffff; --ink: #10242e; --muted: #4d626d; --line: #d5dfe3;
+  --river: #0b6484; --river-soft: #cfe4ec; --mark: #c2410c; --on-mark: #ffffff; --bar: #0b5570; --on-bar: #ffffff;
+  --warn-bg: #fdf0d8; --warn-ink: #6b4300;
+  --font: Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d181d; --surface: #16252c; --ink: #e9f1f4; --muted: #a3b6bf; --line: #2c3f48;
+    --river: #6cc5e0; --river-soft: #1d3d4a; --mark: #ff9259; --on-mark: #1d0e05; --bar: #103f52; --on-bar: #e9f1f4;
+    --warn-bg: #3b2d10; --warn-ink: #f6d48f;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg); color: var(--ink); font: 18px/1.4 var(--font);
+  display: flex; flex-direction: column; overflow: hidden;
+  padding-top: env(safe-area-inset-top, 0px);
+  -webkit-tap-highlight-color: transparent;
+}
+main { flex: 1; min-height: 0; position: relative; }
+.view { position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--river); outline-offset: 2px; }
+.gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* Reiter */
+nav {
+  flex: none; display: grid; grid-template-columns: repeat(3, 1fr);
+  background: var(--surface); border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px);
+}
+nav button {
+  border: 0; background: none; min-height: 68px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; font-size: 16px; color: var(--muted); cursor: pointer;
+}
+nav button svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+nav button[aria-selected="true"] { color: var(--river); font-weight: 700; box-shadow: inset 0 3px 0 var(--river); }
+
+/* Startseite */
+#view-now { overflow-y: auto; padding-block: 20px 16px; gap: 16px; }
+.now-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; flex: 1; min-height: 320px; }
+.now-text { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.place { font-size: 20px; color: var(--muted); margin: 0; font-weight: 500; }
+.level { margin: 0; font-size: clamp(76px, 25vw, 150px); line-height: 1; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.level small { font-size: 0.4em; font-weight: 500; letter-spacing: 0; margin-left: 0.08em; color: var(--muted); }
+.status { display: inline-block; align-self: flex-start; font-size: 17px; font-weight: 600; padding: 3px 12px; border-radius: 6px; background: var(--river-soft); }
+.facts { margin: 0; display: grid; gap: 10px; }
+.facts div { display: flex; flex-direction: column; }
+.facts dt { font-size: 15px; color: var(--muted); }
+.facts dd { margin: 0; font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.staff { width: 74px; height: 100%; min-height: 320px; display: block; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.btn {
+  min-height: 52px; padding: 0 18px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface);
+  font-weight: 500; cursor: pointer;
+}
+.btn.primary { background: var(--river); border-color: var(--river); color: var(--surface); }
+.banner { margin: 0; padding: 10px 14px; border-radius: 8px; background: var(--warn-bg); color: var(--warn-ink); font-size: 17px; }
+.source { margin: 0; font-size: 14px; color: var(--muted); }
+.source a { color: inherit; }
+
+/* Verlauf */
+.month-bar { flex: none; display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, 92px) 52px; gap: 6px; padding-block: 10px; align-items: center; }
+.arrow { width: 52px; height: 52px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); font-size: 26px; line-height: 1; cursor: pointer; }
+.arrow:disabled { opacity: 0.35; }
+select, input[type="text"] {
+  width: 100%; min-height: 52px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); min-width: 0;
+}
+.pager { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.pager::-webkit-scrollbar { display: none; }
+.page { flex: 0 0 100%; width: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px; overflow-y: auto; }
+.stats { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-width: 0; }
+.stat span { display: block; font-size: 15px; color: var(--muted); }
+.stat b { display: block; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.chart { flex: 1; min-height: 230px; position: relative; }
+.chart svg { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+.chart text { font-family: var(--font); font-variant-numeric: tabular-nums; }
+.grid { stroke: var(--line); stroke-width: 1; }
+.tick { fill: var(--muted); font-size: 14px; }
+.barm { fill: var(--river); }
+.barm.sel { fill: var(--ink); }
+.todaycol { fill: var(--river-soft); }
+.now-line { stroke: var(--mark); stroke-width: 2; }
+.now-pill { fill: var(--mark); }
+.now-label { fill: var(--on-mark); font-size: 15px; font-weight: 700; }
+.hit { fill: transparent; cursor: pointer; }
+.dayinfo { flex: none; min-height: 58px; font-size: 17px; color: var(--muted); margin: 0; }
+.dayinfo strong { color: var(--ink); font-weight: 600; }
+
+/* Tabelle */
+#view-table { overflow-y: auto; }
+.filters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-block: 12px; }
+.filters label { display: flex; flex-direction: column; gap: 3px; font-size: 15px; color: var(--muted); min-width: 0; }
+.filters label > * { color: var(--ink); font-size: 18px; }
+.wide { grid-column: 1 / -1; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { min-height: 50px; border: 0; background: var(--surface); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--river); color: var(--surface); font-weight: 700; }
+.summary { margin: 0; padding-bottom: 10px; font-size: 16px; color: var(--muted); }
+.summary b { color: var(--ink); font-weight: 600; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+thead th { position: sticky; top: 0; background: var(--bg); z-index: 2; padding: 0; border-bottom: 2px solid var(--ink); text-align: left; }
+thead button { width: 100%; min-height: 50px; padding: 4px 10px 4px 0; border: 0; background: none; text-align: left; font-weight: 700; font-size: 16px; cursor: pointer; }
+tbody td, tbody th { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; text-align: left; font-weight: 400; }
+tbody th { font-weight: 500; }
+td b { font-size: 20px; font-weight: 600; display: block; line-height: 1.2; }
+td small { font-size: 14px; color: var(--muted); display: block; }
+.more { display: block; width: 100%; margin-block: 14px 20px; }
+.empty { padding: 24px 0; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+@media (min-height: 760px) { .stat b { font-size: 34px; } }
+</style>
+</head>
+<body>
+<main>
+  <section class="view gutter" id="view-now" role="tabpanel" aria-label="Aktueller Pegel">
+    <div class="now-top">
+      <div class="now-text">
+        <p class="place">Rhein bei Bonn</p>
+        <p class="level" id="level" aria-live="polite">–</p>
+        <span class="status" id="status" hidden></span>
+        <dl class="facts">
+          <div><dt>Messung</dt><dd id="f-time">–</dd></div>
+          <div><dt>Tendenz</dt><dd id="f-trend">–</dd></div>
+          <div><dt>Gestern um diese Zeit</dt><dd id="f-yesterday">–</dd></div>
+          <div><dt>Mittlerer Pegel</dt><dd id="f-mean">–</dd></div>
+        </dl>
+      </div>
+      <svg class="staff" id="staff" role="img" aria-label="Pegellatte von 0 bis 10 Meter"></svg>
+    </div>
+    <p class="banner" id="banner" hidden></p>
+    <div class="actions">
+      <button class="btn primary" id="reload" type="button">Aktualisieren</button>
+      <button class="btn" id="install" type="button" hidden>Als App installieren</button>
+    </div>
+    <p class="source">Daten: <a href="https://www.pegelonline.wsv.de/gast/stammdaten?pegelnr=2710080" target="_blank" rel="noopener">PEGELONLINE</a> (WSV), ungeprüfte Rohdaten.</p>
+  </section>
+
+  <section class="view" id="view-chart" role="tabpanel" aria-label="Verlauf je Monat" hidden>
+    <div class="month-bar gutter">
+      <button class="arrow" id="m-prev" type="button" aria-label="Vorheriger Monat">‹</button>
+      <select id="m-month" aria-label="Monat"></select>
+      <select id="m-year" aria-label="Jahr"></select>
+      <button class="arrow" id="m-next" type="button" aria-label="Nächster Monat">›</button>
+    </div>
+    <div class="pager" id="pager"></div>
+  </section>
+
+  <section class="view gutter" id="view-table" role="tabpanel" aria-label="Tabelle" hidden>
+    <form class="filters" id="filters" autocomplete="off">
+      <label class="wide">Suche
+        <input type="text" id="q" placeholder="z. B. Juli 2021 oder 16.07.2021" enterkeyhint="search">
+      </label>
+      <label>Jahr<select id="f-year"></select></label>
+      <label>Monat<select id="f-month"></select></label>
+      <label>Pegel von (m)<input type="text" id="f-min" inputmode="decimal" placeholder="z. B. 7"></label>
+      <label>Pegel bis (m)<input type="text" id="f-max" inputmode="decimal" placeholder="z. B. 9,5"></label>
+      <div class="seg wide" role="group" aria-label="Ansicht">
+        <button type="button" id="mode-month" aria-pressed="true">Monate</button>
+        <button type="button" id="mode-day" aria-pressed="false">Tage</button>
+      </div>
+      <button class="btn wide" type="reset">Filter zurücksetzen</button>
+    </form>
+    <p class="summary" id="summary" aria-live="polite"></p>
+    <table id="table">
+      <thead><tr>
+        <th scope="col"><button type="button" data-sort="key">Zeitraum</button></th>
+        <th scope="col"><button type="button" data-sort="min">Niedrigster</button></th>
+        <th scope="col"><button type="button" data-sort="max">Höchster</button></th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <button class="btn more" id="more" type="button" hidden>Weitere anzeigen</button>
+  </section>
+</main>
+
+<nav role="tablist" aria-label="Reiter">
+  <button type="button" role="tab" data-view="now" aria-selected="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16c2.5 0 2.5 2 5 2s2.500-2 5-2 2.500 2 5 2 2.500-2 5-2"/><path d="M12 3v9M8 8l4 4 4-4"/></svg>
+    Pegel
+  </button>
+  <button type="button" role="tab" data-view="chart" aria-selected="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15V10M11 13V6M15 17v-6M19 12V5"/></svg>
+    Verlauf
+  </button>
+  <button type="button" role="tab" data-view="table" aria-selected="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/></svg>
+    Tabelle
+  </button>
+</nav>
+
+<script>
+'use strict';
+const API = 'https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations/593647aa-9fea-43ec-a7d6-6476a76ae868';
+const MONTHS = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const WD = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+const STORE_DAYS = 'pegel.days.v1', STORE_NOW = 'pegel.now.v1';
+const $ = id => document.getElementById(id);
+
+/* ---------- Hilfen ---------- */
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const fmt1 = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const dm = cm => Math.round(cm / 10) / 10;            // auf eine Kommastelle in Metern
+const m = cm => fmt1.format(dm(cm));
+const dateDE = d => d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4);
+const dateShort = d => d.slice(8, 10) + '.' + d.slice(5, 7) + '.';
+const weekday = d => WD[new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)).getDay()];
+const monthName = key => MONTHS[+key.slice(5, 7) - 1] + ' ' + key.slice(0, 4);
+const daysInMonth = key => new Date(+key.slice(0, 4), +key.slice(5, 7), 0).getDate();
+const num = s => { const v = parseFloat(String(s).trim().replace(',', '.')); return Number.isFinite(v) ? v : null; };
+const svgEl = (name, attrs, text) => {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  return e;
+};
+
+/* ---------- Daten ---------- */
+const days = new Map();     // 'JJJJ-MM-TT' -> {min,minT,max,maxT}
+let months = [];            // je Monat: {key,min,minD,minT,max,maxD,maxT}
+let dayRows = [];
+let now = store.get(STORE_NOW);   // zuletzt bekannter Messwert
+
+function addValue(date, time, v, overlay) {
+  const o = days.get(date);
+  if (!o) { const n = { min: v, minT: time, max: v, maxT: time }; days.set(date, n); if (overlay) overlay[date] = n; return; }
+  let changed = false;
+  if (v < o.min) { o.min = v; o.minT = time; changed = true; }
+  if (v > o.max) { o.max = v; o.maxT = time; changed = true; }
+  if (changed && overlay) overlay[date] = o;
+}
+
+function rebuild() {
+  const keys = [...days.keys()].sort();
+  const byMonth = new Map();
+  dayRows = keys.map(k => {
+    const o = days.get(k), mk = k.slice(0, 7);
+    let a = byMonth.get(mk);
+    if (!a) byMonth.set(mk, a = { key: mk, min: o.min, minD: k, minT: o.minT, max: o.max, maxD: k, maxT: o.maxT });
+    if (o.min < a.min) { a.min = o.min; a.minD = k; a.minT = o.minT; }
+    if (o.max > a.max) { a.max = o.max; a.maxD = k; a.maxT = o.maxT; }
+    return { key: k, min: o.min, minD: k, minT: o.minT, max: o.max, maxD: k, maxT: o.maxT };
+  });
+  months = [...byMonth.values()];
+}
+
+async function loadHistory() {
+  const res = await fetch('verlauf.csv');
+  if (!res.ok) throw new Error('verlauf.csv ' + res.status);
+  const lines = (await res.text()).split('\n');
+  for (let i = 1; i < lines.length; i++) {
+    const p = lines[i].split(',');
+    if (p.length < 5) continue;
+    days.set(p[0], { min: +p[1], minT: p[2], max: +p[3], maxT: p[4] });
+  }
+  // Auf dem Handy gesammelte Tage dazumischen, damit nach der Verlaufsdatei keine Lücke entsteht
+  const local = store.get(STORE_DAYS) || {};
+  for (const d in local) {
+    const o = local[d];
+    addValue(d, o.minT, o.min); addValue(d, o.maxT, o.max);
+  }
+}
+
+const closest = (list, targetMs) => {
+  let best = null, gap = Infinity;
+  for (const r of list) { const g = Math.abs(Date.parse(r.timestamp) - targetMs); if (g < gap) { gap = g; best = r; } }
+  return gap <= 45 * 60000 ? best : null;
+};
+
+async function refresh() {
+  const btn = $('reload');
+  btn.disabled = true; btn.textContent = 'Wird geladen …';
+  try {
+    const [stRes, msRes] = await Promise.all([
+      fetch(API + '.json?includeTimeseries=true&includeCurrentMeasurement=true&includeCharacteristicValues=true', { cache: 'no-store' }),
+      fetch(API + '/W/measurements.json?start=P31D', { cache: 'no-store' })
+    ]);
+    if (!stRes.ok || !msRes.ok) throw new Error('HTTP ' + stRes.status + '/' + msRes.status);
+    const st = await stRes.json(), ms = await msRes.json();
+    const w = st.timeseries.find(t => t.shortname === 'W');
+    const cur = w.currentMeasurement;
+    const overlay = store.get(STORE_DAYS) || {};
+    for (const r of ms) {
+      if (typeof r.value === 'number') addValue(r.timestamp.slice(0, 10), r.timestamp.slice(11, 16), r.value, overlay);
+    }
+    addValue(cur.timestamp.slice(0, 10), cur.timestamp.slice(11, 16), cur.value, overlay);
+    store.set(STORE_DAYS, overlay);
+
+    const t = Date.parse(cur.timestamp);
+    const h3 = closest(ms, t - 3 * 3600000), h24 = closest(ms, t - 24 * 3600000);
+    const mean = (w.characteristicValues || []).find(c => c.shortname === 'MW');
+    now = {
+      value: cur.value, ts: cur.timestamp, state: cur.stateMnwMhw,
+      trend: h3 ? cur.value - h3.value : null,
+      yesterday: h24 ? h24.value : null,
+      mean: mean ? mean.value : (now && now.mean) || null,
+      fetchedAt: Date.now()
+    };
+    store.set(STORE_NOW, now);
+    lastError = false;
+    rebuild(); dataChanged();
+  } catch (e) {
+    console.warn(e);
+    lastError = true;
+  }
+  btn.disabled = false; btn.textContent = 'Aktualisieren';
+  renderNow();
+}
+let lastError = false;
+
+/* ---------- Reiter 1: aktueller Pegel ---------- */
+function renderStaff(cm) {
+  const svg = $('staff'), W = svg.clientWidth || 74, H = svg.clientHeight || 320;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.textContent = '';
+  const top = 12, bottom = H - 12, x = W - 30, sw = 22;
+  const y = v => bottom - (v / 1000) * (bottom - top);
+  const cs = getComputedStyle(document.documentElement);
+  const ink = cs.getPropertyValue('--ink'), surf = cs.getPropertyValue('--surface');
+  svg.append(svgEl('rect', { x, y: top, width: sw, height: bottom - top, fill: surf, stroke: ink, 'stroke-width': 1 }));
+  for (let i = 0; i < 10; i++) if (i % 2 === 0) svg.append(svgEl('rect', { x, y: y((i + 1) * 100), width: sw, height: y(i * 100) - y((i + 1) * 100), fill: ink }));
+  for (let i = 0; i <= 10; i += 2) svg.append(svgEl('text', { x: x - 6, y: y(i * 100) + 5, 'text-anchor': 'end', class: 'tick', 'font-family': 'inherit' }, String(i)));
+  if (cm != null) {
+    const yy = y(Math.max(0, Math.min(1000, cm)));
+    svg.append(svgEl('rect', { x: x + 1, y: yy, width: sw - 2, height: bottom - yy, fill: 'var(--river)', opacity: 0.85 }));
+    svg.append(svgEl('path', { d: `M${x - 2} ${yy - 2}h${sw + 10}v4h-${sw + 10}z`, fill: 'var(--mark)' }));
+  }
+}
+
+function renderNow() {
+  const banner = $('banner');
+  if (!now) {
+    $('level').textContent = '–';
+    banner.hidden = !lastError;
+    banner.textContent = 'Der Pegel konnte nicht geladen werden. Bitte die Internetverbindung prüfen und auf Aktualisieren tippen.';
+    renderStaff(null);
+    return;
+  }
+  $('level').innerHTML = m(now.value) + '<small>m</small>';
+  const stateText = { low: 'Niedrigwasser', normal: 'Normaler Wasserstand', high: 'Hochwasser' }[now.state];
+  $('status').hidden = !stateText; $('status').textContent = stateText || '';
+  $('f-time').textContent = dateDE(now.ts) + ', ' + now.ts.slice(11, 16) + ' Uhr';
+  let tr = '–';
+  if (now.trend != null) tr = now.trend >= 2 ? '↑ steigt' : now.trend <= -2 ? '↓ fällt' : '→ gleichbleibend';
+  $('f-trend').textContent = tr;
+  $('f-yesterday').textContent = now.yesterday != null ? m(now.yesterday) + ' m' : '–';
+  $('f-mean').textContent = now.mean != null ? m(now.mean) + ' m' : '–';
+  const ageH = (Date.now() - Date.parse(now.ts)) / 3600000;
+  if (lastError) {
+    banner.hidden = false;
+    banner.textContent = 'Keine Verbindung. Angezeigt wird der zuletzt geladene Wert.';
+  } else if (ageH > 2) {
+    banner.hidden = false;
+    banner.textContent = 'Die Messstelle hat seit über ' + Math.floor(ageH) + ' Stunden keinen neuen Wert geliefert.';
+  } else banner.hidden = true;
+  renderStaff(now.value);
+}
+
+/* ---------- Reiter 2: Verlauf je Monat ---------- */
+let chartReady = false, curIdx = 0, ticking = false;
+const rendered = new Set();
+const selected = new Map();   // Monat -> gewählter Tag
+
+function setupPager() {
+  const pager = $('pager');
+  if (pager.children.length !== months.length) {
+    const keepKey = months[curIdx] && chartReady ? months[curIdx].key : null;
+    const wasLast = chartReady && curIdx === pager.children.length - 1;
+    pager.textContent = '';
+    rendered.clear();
+    const frag = document.createDocumentFragment();
+    months.forEach(a => {
+      const p = document.createElement('div');
+      p.className = 'page gutter'; p.dataset.key = a.key;
+      p.setAttribute('aria-label', monthName(a.key));
+      frag.append(p);
+    });
+    pager.append(frag);
+    let idx = months.length - 1;
+    if (keepKey && !wasLast) idx = Math.max(0, months.findIndex(a => a.key === keepKey));
+    curIdx = idx;
+  }
+  const years = [...new Set(months.map(a => a.key.slice(0, 4)))];
+  $('m-year').innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+  $('m-month').innerHTML = MONTHS.map((n, i) => `<option value="${String(i + 1).padStart(2, '0')}">${n}</option>`).join('');
+}
+
+function jumpTo(idx, smooth) {
+  idx = Math.max(0, Math.min(months.length - 1, idx));
+  const pager = $('pager');
+  pager.scrollTo({ left: idx * pager.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+  curIdx = idx;
+  syncBar(); renderNear();
+}
+
+function syncBar() {
+  const a = months[curIdx];
+  if (!a) return;
+  $('m-year').value = a.key.slice(0, 4);
+  $('m-month').value = a.key.slice(5, 7);
+  $('m-prev').disabled = curIdx === 0;
+  $('m-next').disabled = curIdx === months.length - 1;
+}
+
+function renderNear() {
+  const pager = $('pager');
+  for (const i of [...rendered]) if (Math.abs(i - curIdx) > 2) { pager.children[i].textContent = ''; rendered.delete(i); }
+  for (let i = curIdx - 1; i <= curIdx + 1; i++) {
+    if (i >= 0 && i < months.length && !rendered.has(i)) { renderMonth(i); rendered.add(i); }
+  }
+}
+
+function renderMonth(i) {
+  const a = months[i], page = $('pager').children[i];
+  page.innerHTML = `
+    <div class="stats">
+      <div class="stat"><span>Niedrigster</span><b>${m(a.min)} m</b><span>${dateShort(a.minD)}, ${a.minT} Uhr</span></div>
+      <div class="stat"><span>Höchster</span><b>${m(a.max)} m</b><span>${dateShort(a.maxD)}, ${a.maxT} Uhr</span></div>
+    </div>
+    <div class="chart"></div>
+    <p class="dayinfo" aria-live="polite"></p>`;
+  drawChart(page, a);
+  showDay(page, a, selected.get(a.key));
+}
+
+function showDay(page, a, d) {
+  const info = page.querySelector('.dayinfo');
+  const o = d && days.get(d);
+  info.innerHTML = o
+    ? `<strong>${weekday(d)}, ${dateDE(d)}</strong><br>von ${m(o.min)} m (${o.minT} Uhr) bis ${m(o.max)} m (${o.maxT} Uhr)`
+    : 'Auf einen Tag tippen zeigt seine Werte. Zum Blättern wischen.';
+  page.querySelectorAll('.barm').forEach(b => b.classList.toggle('sel', b.dataset.d === d));
+}
+
+function drawChart(page, a) {
+  const box = page.querySelector('.chart');
+  const W = box.clientWidth, H = box.clientHeight;
+  if (!W || !H) return;
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img',
+    'aria-label': `${monthName(a.key)}: Pegel von ${m(a.min)} bis ${m(a.max)} Meter` + (now ? `, aktuell ${m(now.value)} Meter` : '') });
+  const L = 54, R = 8, T = 12, B = 26;
+  const cur = now ? now.value : null;
+  let lo = a.min, hi = a.max;
+  if (cur != null) { lo = Math.min(lo, cur); hi = Math.max(hi, cur); }
+  const span = Math.max(hi - lo, 20);
+  const pad = span * 0.1;
+  const y0 = Math.max(0, lo - pad), y1 = hi + pad + (cur != null ? span * 0.08 : 0);
+  const y = v => T + (y1 - v) / (y1 - y0) * (H - T - B);
+  const nDays = daysInMonth(a.key), plotW = W - L - R;
+  const x = d => L + (d - 1) * plotW / nDays;
+  const colW = plotW / nDays;
+
+  // Raster: runde Meterwerte
+  const step = [10, 20, 50, 100, 200, 500].find(s => (y1 - y0) / s <= 5) || 500;
+  for (let v = Math.ceil(y0 / step) * step + 0; v <= y1; v += step) {
+    svg.append(svgEl('line', { class: 'grid', x1: L, x2: W - R, y1: y(v), y2: y(v) }));
+    svg.append(svgEl('text', { class: 'tick', x: L - 6, y: y(v) + 5, 'text-anchor': 'end' }, m(v) + ' m'));
+  }
+  // Tage
+  [1, 8, 15, 22, 29].filter(d => d <= nDays).forEach(d =>
+    svg.append(svgEl('text', { class: 'tick', x: x(d) + colW / 2, y: H - 6, 'text-anchor': 'middle' }, String(d))));
+  const today = now ? now.ts.slice(0, 10) : '';
+  const barW = Math.max(3, Math.min(colW - 3, 10));
+  for (let d = 1; d <= nDays; d++) {
+    const key = a.key + '-' + String(d).padStart(2, '0'), o = days.get(key);
+    if (key === today) svg.append(svgEl('rect', { class: 'todaycol', x: x(d), y: T, width: colW, height: H - T - B }));
+    if (o) {
+      const top = y(o.max), h = Math.max(y(o.min) - top, 4);
+      svg.append(svgEl('rect', { class: 'barm', 'data-d': key, x: x(d) + (colW - barW) / 2, y: top, width: barW, height: h, rx: Math.min(2, barW / 2) }));
+    }
+  }
+  // aktueller Pegel: immer sichtbar
+  if (cur != null) {
+    const yy = y(cur);
+    svg.append(svgEl('line', { class: 'now-line', x1: L, x2: W - R, y1: yy, y2: yy }));
+    const label = 'Aktuell ' + m(cur) + ' m', pw = 8 * label.length + 14, ph = 24;
+    const py = yy - ph - 3 < T ? yy + 3 : yy - ph - 3;
+    svg.append(svgEl('rect', { class: 'now-pill', x: W - R - pw, y: py, width: pw, height: ph, rx: 4 }));
+    svg.append(svgEl('text', { class: 'now-label', x: W - R - pw / 2, y: py + 17, 'text-anchor': 'middle' }, label));
+  }
+  // Tippflächen über die ganze Höhe
+  for (let d = 1; d <= nDays; d++) {
+    const key = a.key + '-' + String(d).padStart(2, '0');
+    if (!days.has(key)) continue;
+    const r = svgEl('rect', { class: 'hit', x: x(d), y: T, width: colW, height: H - T - B });
+    r.addEventListener('click', () => {
+      const same = selected.get(a.key) === key;
+      if (same) selected.delete(a.key); else selected.set(a.key, key);
+      showDay(page, a, selected.get(a.key));
+    });
+    svg.append(r);
+  }
+  box.textContent = ''; box.append(svg);
+}
+
+function redrawCharts() {
+  if (!chartReady) return;
+  const pager = $('pager');
+  for (const i of rendered) pager.children[i].textContent = '';
+  rendered.clear();
+  renderNear();
+}
+
+function showChart() {
+  if (!months.length) return;
+  setupPager();
+  const first = !chartReady;
+  chartReady = true;
+  if (first) curIdx = months.length - 1;
+  jumpTo(curIdx, false);
+  redrawCharts();
+}
+
+$('pager').addEventListener('scroll', () => {
+  if (ticking) return;
+  ticking = true;
+  requestAnimationFrame(() => {
+    ticking = false;
+    const pager = $('pager');
+    if (!pager.clientWidth) return;
+    const idx = Math.round(pager.scrollLeft / pager.clientWidth);
+    if (idx !== curIdx && idx >= 0 && idx < months.length) { curIdx = idx; syncBar(); renderNear(); }
+  });
+}, { passive: true });
+$('m-prev').addEventListener('click', () => jumpTo(curIdx - 1, true));
+$('m-next').addEventListener('click', () => jumpTo(curIdx + 1, true));
+function pick() {
+  const key = $('m-year').value + '-' + $('m-month').value;
+  let idx = months.findIndex(a => a.key === key);
+  if (idx < 0) idx = key < months[0].key ? 0 : months.length - 1;   // Monat noch nicht vorhanden: nächster passender
+  jumpTo(idx, false);
+}
+$('m-year').addEventListener('change', pick);
+$('m-month').addEventListener('change', pick);
+
+/* ---------- Reiter 3: Tabelle ---------- */
+const tbl = { mode: 'month', sort: 'key', dir: -1, limit: 100 };
+
+function setupFilters() {
+  const years = [...new Set(months.map(a => a.key.slice(0, 4)))].reverse();
+  const yv = $('f-year').value, mv = $('f-month').value;
+  $('f-year').innerHTML = '<option value="">Alle</option>' + years.map(y => `<option>${y}</option>`).join('');
+  $('f-month').innerHTML = '<option value="">Alle</option>' + MONTHS.map((n, i) => `<option value="${String(i + 1).padStart(2, '0')}">${n}</option>`).join('');
+  $('f-year').value = yv; $('f-month').value = mv;
+}
+
+function haystack(r) {
+  const mk = r.key.slice(0, 7), base = monthName(mk) + ' ' + mk.slice(5, 7) + '.' + mk.slice(0, 4) + ' ' + mk;
+  return (r.key.length > 7 ? base + ' ' + dateDE(r.key) + ' ' + r.key + ' ' + weekday(r.key) : base).toLowerCase();
+}
+
+function filtered() {
+  const year = $('f-year').value, mon = $('f-month').value;
+  const lo = num($('f-min').value), hi = num($('f-max').value);
+  const q = $('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const src = tbl.mode === 'month' ? months : dayRows;
+  return src.filter(r => {
+    if (year && r.key.slice(0, 4) !== year) return false;
+    if (mon && r.key.slice(5, 7) !== mon) return false;
+    // Zeile passt, wenn der Pegel in diesem Zeitraum im gesuchten Bereich lag
+    if (lo != null && dm(r.max) < lo) return false;
+    if (hi != null && dm(r.min) > hi) return false;
+    if (q.length) { const h = haystack(r); if (!q.every(t => h.includes(t))) return false; }
+    return true;
+  });
+}
+
+function renderTable() {
+  const rows = filtered();
+  const s = tbl.sort, dir = tbl.dir;
+  rows.sort((a, b) => {
+    const c = s === 'key' ? (a.key < b.key ? -1 : a.key > b.key ? 1 : 0) : a[s] - b[s];
+    return c !== 0 ? c * dir : (a.key < b.key ? 1 : -1);
+  });
+  const isMonth = tbl.mode === 'month';
+  const stamp = (d, t) => isMonth ? `${dateShort(d)}, ${t} Uhr` : `${t} Uhr`;
+  $('tbody').innerHTML = rows.slice(0, tbl.limit).map(r => `<tr>
+    <th scope="row">${isMonth ? MONTHS[+r.key.slice(5, 7) - 1] + '<br>' + r.key.slice(0, 4) : weekday(r.key) + '<br>' + dateDE(r.key)}</th>
+    <td><b>${m(r.min)} m</b><small>${stamp(r.minD, r.minT)}</small></td>
+    <td><b>${m(r.max)} m</b><small>${stamp(r.maxD, r.maxT)}</small></td></tr>`).join('');
+  $('table').hidden = !rows.length;
+  $('more').hidden = rows.length <= tbl.limit;
+  $('more').textContent = `Weitere anzeigen (noch ${(rows.length - tbl.limit).toLocaleString('de-DE')})`;
+  const unit = isMonth ? (rows.length === 1 ? 'Monat' : 'Monate') : (rows.length === 1 ? 'Tag' : 'Tage');
+  if (!rows.length) { $('summary').innerHTML = 'Keine Einträge. Bitte die Filter ändern.'; }
+  else {
+    let lo = rows[0], hi = rows[0];
+    for (const r of rows) { if (r.min < lo.min) lo = r; if (r.max > hi.max) hi = r; }
+    $('summary').innerHTML = `<b>${rows.length.toLocaleString('de-DE')} ${unit}.</b> Tiefster Wert ${m(lo.min)} m am ${dateDE(lo.minD)}, höchster ${m(hi.max)} m am ${dateDE(hi.maxD)}.`;
+  }
+  document.querySelectorAll('thead th').forEach(th => {
+    const b = th.querySelector('button'), active = b.dataset.sort === s;
+    const base = { key: 'Zeitraum', min: 'Niedrigster', max: 'Höchster' }[b.dataset.sort];
+    b.textContent = base + (active ? (dir < 0 ? ' ▼' : ' ▲') : '');
+    if (active) th.setAttribute('aria-sort', dir < 0 ? 'descending' : 'ascending'); else th.removeAttribute('aria-sort');
+  });
+}
+
+function setMode(mode) {
+  tbl.mode = mode; tbl.limit = 100;
+  $('mode-month').setAttribute('aria-pressed', mode === 'month');
+  $('mode-day').setAttribute('aria-pressed', mode === 'day');
+  renderTable();
+}
+$('mode-month').addEventListener('click', () => setMode('month'));
+$('mode-day').addEventListener('click', () => setMode('day'));
+$('filters').addEventListener('input', () => { tbl.limit = 100; renderTable(); });
+$('filters').addEventListener('submit', e => e.preventDefault());
+$('filters').addEventListener('reset', () => setTimeout(() => { tbl.limit = 100; renderTable(); }, 0));
+$('more').addEventListener('click', () => { tbl.limit += 200; renderTable(); });
+document.querySelector('thead').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const s = b.dataset.sort;
+  if (tbl.sort === s) tbl.dir = -tbl.dir; else { tbl.sort = s; tbl.dir = s === 'min' ? 1 : -1; }
+  renderTable();
+});
+
+/* ---------- Ablauf ---------- */
+let activeView = 'now';
+function dataChanged() {
+  setupFilters();
+  if (activeView === 'table') renderTable();
+  if (activeView === 'chart') { setupPager(); jumpTo(curIdx, false); redrawCharts(); }
+  else if (chartReady) { rendered.clear(); $('pager').textContent = ''; }
+}
+
+function setView(v) {
+  activeView = v;
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.view === v));
+  for (const n of ['now', 'chart', 'table']) $('view-' + n).hidden = n !== v;
+  if (v === 'chart') showChart();
+  if (v === 'table') renderTable();
+  if (v === 'now') renderNow();
+}
+document.querySelector('nav').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (b) setView(b.dataset.view);
+});
+$('reload').addEventListener('click', refresh);
+
+// Immer aktualisieren, sobald die App geöffnet oder wieder nach vorne geholt wird
+let lastRefresh = 0;
+function refreshIfOpen() {
+  if (document.visibilityState !== 'visible' || Date.now() - lastRefresh < 30000) return;
+  lastRefresh = Date.now();
+  refresh();
+}
+document.addEventListener('visibilitychange', refreshIfOpen);
+window.addEventListener('pageshow', refreshIfOpen);
+setInterval(() => { lastRefresh = 0; refreshIfOpen(); }, 5 * 60000);
+
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (activeView === 'chart') { jumpTo(curIdx, false); redrawCharts(); }
+    if (activeView === 'now') renderNow();
+  }, 150);
+});
+
+// Installation als App
+let installEvent = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; $('install').hidden = false; });
+$('install').addEventListener('click', async () => { if (!installEvent) return; installEvent.prompt(); await installEvent.userChoice; installEvent = null; $('install').hidden = true; });
+window.addEventListener('appinstalled', () => { $('install').hidden = true; });
+
+(async function start() {
+  renderNow();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') {
+    try { navigator.serviceWorker.register('sw.js'); } catch (e) {}
+  }
+  try { await loadHistory(); } catch (e) {
+    console.warn(e);
+    const local = store.get(STORE_DAYS) || {};
+    for (const d in local) { addValue(d, local[d].minT, local[d].min); addValue(d, local[d].maxT, local[d].max); }
+  }
+  rebuild();
+  setupFilters();
+  setView('now');
+  lastRefresh = Date.now();
+  refresh();
+})();
+</script>
+</body>
+</html>
