@@ -1,5 +1,5 @@
 // Offline-Hülle der App. Erst Netz, dann Zwischenspeicher: neue Versionen kommen beim Öffnen von selbst an.
-const CACHE = 'rheinpegel-1';
+const CACHE = 'rheinpegel-3';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'verlauf.csv', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -19,7 +19,8 @@ self.addEventListener('fetch', e => {
   // Pegeldaten laufen direkt zur Schnittstelle und werden nicht zwischengespeichert
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    // no-cache: immer beim Server nachfragen, damit neue Versionen sofort ankommen (GitHub Pages cacht sonst 10 Minuten)
+    fetch(e.request, { cache: 'no-cache' })
       .then(res => {
         if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
         return res;
