@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- Rheinpegel Bonn, Version 2, 05.12.2026 -->
+<!-- Rheinpegel Bonn, Version 3, 05.12.2026 -->
 <title>Rheinpegel Bonn</title>
 <meta name="description" content="Aktueller Wasserstand des Rheins am Pegel Bonn, Verlauf und Tabelle seit 2000.">
 <meta name="theme-color" content="#0b5570">
@@ -269,7 +269,7 @@ td small { font-size: 14px; color: var(--muted); display: block; }
 
 <script>
 'use strict';
-const CONFIG = { version: '2', date: '05.12.2026', refreshMinutes: 5 };
+const CONFIG = { version: '3', date: '05.12.2026', refreshMinutes: 5 };
 const API = 'https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations/593647aa-9fea-43ec-a7d6-6476a76ae868';
 const MONTHS = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const WD = ['So','Mo','Di','Mi','Do','Fr','Sa'];
@@ -773,7 +773,9 @@ window.addEventListener('appinstalled', () => { $('install').hidden = true; $('i
   renderNow();
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
   if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') {
-    try { navigator.serviceWorker.register('sw.js'); } catch (e) {}
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+    // Neue Version übernommen: einmal neu laden, damit sie sofort sichtbar ist
+    if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
   }
   try { await loadHistory(); } catch (e) {
     console.warn(e);
