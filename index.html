@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- Rheinpegel Bonn, Version 4, 05.12.2026 -->
+<!-- Rheinpegel Bonn, Version 5, 05.12.2026 -->
 <title>Rheinpegel Bonn</title>
 <meta name="description" content="Aktueller Wasserstand des Rheins am Pegel Bonn, Verlauf und Tabelle seit 2000.">
 <meta name="theme-color" content="#0b5570">
@@ -72,7 +72,7 @@ nav button[aria-selected="true"] { color: var(--river); font-weight: 700; box-sh
 /* Startseite */
 #view-now { overflow-y: auto; padding-block: 20px 8px; }
 .now-top { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; flex: 1; min-height: 320px; }
-.now-text { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.now-text { display: flex; flex-direction: column; gap: 14px; min-width: 0; position: relative; z-index: 3; }   /* Text und Knöpfe über dem Fluss */
 .now-foot { margin-top: auto; display: grid; gap: 10px; padding-top: 10px; }
 .place { font-size: 20px; color: var(--muted); margin: 0; font-weight: 500; }
 .level { margin: 0; font-size: clamp(76px, 25vw, 150px); line-height: 1; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -101,7 +101,6 @@ nav button[aria-selected="true"] { color: var(--river); font-weight: 700; box-sh
   font-weight: 600; cursor: pointer;
 }
 .btn.primary { background: var(--btn); border-color: var(--btn); color: var(--btn-ink); }
-#reload { position: relative; z-index: 3; }   /* über dem Fluss */
 .banner { margin: 0; padding: 10px 14px; border-radius: 8px; background: var(--warn-bg); color: var(--warn-ink); font-size: 17px; }
 .source { margin: 0; font-size: 14px; color: var(--muted); }
 .source a { color: inherit; }
@@ -270,7 +269,7 @@ td small { font-size: 14px; color: var(--muted); display: block; }
 
 <script>
 'use strict';
-const CONFIG = { version: '4', date: '05.12.2026', refreshMinutes: 5 };
+const CONFIG = { version: '5', date: '05.12.2026', refreshMinutes: 5 };
 const API = 'https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations/593647aa-9fea-43ec-a7d6-6476a76ae868';
 const MONTHS = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const WD = ['So','Mo','Di','Mi','Do','Fr','Sa'];
