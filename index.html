@@ -359,7 +359,7 @@ function renderStaff(cm) {
   river.hidden = cm == null;
   if (cm != null) {
     const yy = y(Math.max(0, Math.min(1000, cm)));
-    river.style.top = (svg.offsetTop + yy - 8) + 'px';
+    river.style.top = (svg.getBoundingClientRect().top - svg.parentElement.getBoundingClientRect().top + yy - 8) + 'px';
     river.style.height = (bottom - yy + 8) + 'px';
     svg.append(svgEl('rect', { x: x + 1, y: yy, width: sw - 2, height: bottom - yy, fill: 'var(--river)', opacity: 0.85 }));
     svg.append(svgEl('path', { d: `M${x - 2} ${yy - 2}h${sw + 10}v4h-${sw + 10}z`, fill: 'var(--mark)' }));
