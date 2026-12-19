@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- Rheinpegel Bonn, Version 7, 19.12.2026 -->
+<!-- Rheinpegel Bonn, Version 8, 19.12.2026 -->
 <title>Rheinpegel Bonn</title>
 <meta name="description" content="Aktueller Wasserstand des Rheins am Pegel Bonn, Verlauf und Tabelle seit 2000.">
 <meta name="theme-color" content="#a6daf4">
@@ -69,7 +69,8 @@ select, input[type="text"] {
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 700; }
 
 /* ---------- Startseite: Landschaft ---------- */
-#view-now { overflow-y: auto; overflow-x: hidden; padding-block: 20px 8px; background: linear-gradient(var(--sky-top), var(--sky-low) 70%); }
+#view-now { overflow-y: auto; overflow-x: hidden; padding-block: 20px 8px;
+  background: linear-gradient(to top, #fff 20px, transparent 20px), linear-gradient(var(--sky-top), var(--sky-low) 70%); }
 .sky { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .sun { position: absolute; top: 28px; right: 34%; width: 120px; height: 120px; border-radius: 50%;
   background: radial-gradient(circle, #fffbe8 0 22%, rgba(255, 236, 170, .7) 34%, rgba(255, 236, 170, 0) 70%); }
@@ -104,8 +105,8 @@ select, input[type="text"] {
 .staff .under-seg { fill: #4a9bd0; }
 .staff .mark { fill: var(--ink); }
 
-/* Wasser: Oberkante = aktuelle Pegelmarke, reicht bis unten */
-.river { position: absolute; z-index: 1; bottom: -8px; pointer-events: none; left: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); right: calc(-1 * max(16px, env(safe-area-inset-right, 0px))); }
+/* Wasser: Oberkante = aktuelle Pegelmarke, Unterkante = 0 m */
+.river { position: absolute; z-index: 1; bottom: 12px; pointer-events: none; left: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); right: calc(-1 * max(16px, env(safe-area-inset-right, 0px))); }
 .river .bank { position: absolute; left: 0; bottom: calc(100% - 10px); width: 100%; height: auto; aspect-ratio: 800 / 84; min-height: 84px; display: block; }
 .river::before, .river::after {
   content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 16px; background-repeat: repeat-x;
@@ -282,7 +283,7 @@ td small { font-size: 14px; color: var(--muted); display: block; }
 <script>
 'use strict';
 const CONFIG = {
-  version: '7', date: '19.12.2026',
+  version: '8', date: '19.12.2026',
   refreshMinutes: 5,                                  // automatisch neu laden, solange die App offen ist
   station: '593647aa-9fea-43ec-a7d6-6476a76ae868'     // PEGELONLINE-Station Bonn
 };
