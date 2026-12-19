@@ -1,5 +1,5 @@
 // Offline-Hülle der App. Erst Netz, dann Zwischenspeicher: neue Versionen kommen beim Öffnen von selbst an.
-const CACHE = 'rheinpegel-3';
+const CACHE = 'rheinpegel-6';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'verlauf.csv', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -22,7 +22,8 @@ self.addEventListener('fetch', e => {
     // no-cache: immer beim Server nachfragen, damit neue Versionen sofort ankommen (GitHub Pages cacht sonst 10 Minuten)
     fetch(e.request, { cache: 'no-cache' })
       .then(res => {
-        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+        // waitUntil: der Browser darf den Worker erst beenden, wenn die Offline-Kopie geschrieben ist
+        if (res.ok) { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy))); }
         return res;
       })
       .catch(() => caches.match(e.request).then(r => r || caches.match('index.html')))

@@ -3,42 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- Rheinpegel Bonn, Version 5, 05.12.2026 -->
+<!-- Rheinpegel Bonn, Version 6, 19.12.2026 -->
 <title>Rheinpegel Bonn</title>
 <meta name="description" content="Aktueller Wasserstand des Rheins am Pegel Bonn, Verlauf und Tabelle seit 2000.">
-<meta name="theme-color" content="#0b5570">
+<meta name="theme-color" content="#a6daf4">
+<meta name="color-scheme" content="light">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Rheinpegel">
 <link rel="manifest" href="manifest.webmanifest">
-<script>try { var t = localStorage.getItem('pegel.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-/* Aufbau: eine Bildschirmseite je Reiter, feste Leiste unten, Rhein-Blau mit roter Pegelmarke */
-/* Hell ist Standard von :root; Dunkel über Systemeinstellung oder Umschalter in den Optionen (data-theme) */
+/* Weißes, ruhiges Grundgerüst. Farbe gibt es nur auf der Startseite: Himmel, Siebengebirge, Rhein und die Pegellatte. */
 :root {
-  --bg: #f1f5f6; --surface: #ffffff; --ink: #10242e; --muted: #4d626d; --line: #d5dfe3;
-  --river: #0b6484; --river-soft: #cfe4ec; --mark: #c2410c; --on-mark: #ffffff; --bar: #0b5570; --on-bar: #ffffff;
-  --btn: #0a3a4f; --btn-ink: #ffffff;
-  --warn-bg: #fdf0d8; --warn-ink: #6b4300;
+  --bg: #ffffff; --soft: #f3f5f6; --ink: #16191b; --muted: #5c6366; --line: #e2e5e7;
+  --sky-top: #a6daf4; --sky-low: #eaf7fd;
+  --water-top: #9ad7f5; --water-low: #5fb6e6;
+  --staff-red: #d6372b; --warn-bg: #fdf0d8; --warn-ink: #6b4300;
   --font: Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
-}
-:root[data-theme="dark"] {
-  --bg: #0d181d; --surface: #16252c; --ink: #e9f1f4; --muted: #a3b6bf; --line: #2c3f48;
-  --river: #6cc5e0; --river-soft: #1d3d4a; --mark: #ff9259; --on-mark: #1d0e05; --bar: #103f52; --on-bar: #e9f1f4;
-  --btn: #f2f7f9; --btn-ink: #0d181d;
-  --warn-bg: #3b2d10; --warn-ink: #f6d48f;
-  color-scheme: dark;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]):not([data-theme="dark"]) {
-    --bg: #0d181d; --surface: #16252c; --ink: #e9f1f4; --muted: #a3b6bf; --line: #2c3f48;
-    --river: #6cc5e0; --river-soft: #1d3d4a; --mark: #ff9259; --on-mark: #1d0e05; --bar: #103f52; --on-bar: #e9f1f4;
-    --btn: #f2f7f9; --btn-ink: #0d181d;
-    --warn-bg: #3b2d10; --warn-ink: #f6d48f;
-    color-scheme: dark;
-  }
+  color-scheme: light;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -49,74 +33,101 @@ body {
   padding-top: env(safe-area-inset-top, 0px);
   -webkit-tap-highlight-color: transparent;
 }
+::selection { background: var(--water-top); color: var(--ink); }
 main { flex: 1; min-height: 0; position: relative; }
 .view { position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; }
 button, select, input { font: inherit; color: inherit; }
-:focus-visible { outline: 3px solid var(--river); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.ico { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.12em; }
 
 /* Reiter */
 nav {
   flex: none; display: grid; grid-template-columns: repeat(4, 1fr);
-  background: var(--surface); border-top: 1px solid var(--line);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px);
+  background: var(--bg); border-top: 1px solid var(--line);
+  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
 nav button {
   border: 0; background: none; min-height: 68px; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 3px; font-size: 16px; color: var(--muted); cursor: pointer;
 }
 nav button svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-nav button[aria-selected="true"] { color: var(--river); font-weight: 700; box-shadow: inset 0 3px 0 var(--river); }
+nav button[aria-selected="true"] { color: var(--ink); font-weight: 700; box-shadow: inset 0 3px 0 var(--ink); }
 
-/* Startseite */
-#view-now { overflow-y: auto; padding-block: 20px 8px; }
-.now-top { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; flex: 1; min-height: 320px; }
-.now-text { display: flex; flex-direction: column; gap: 14px; min-width: 0; position: relative; z-index: 3; }   /* Text und Knöpfe über dem Fluss */
-.now-foot { margin-top: auto; display: grid; gap: 10px; padding-top: 10px; }
+/* Knöpfe und Eingaben */
+.btn {
+  min-height: 52px; padding: 0 18px; border-radius: 10px; border: 1.5px solid var(--ink); background: var(--bg);
+  font-weight: 600; cursor: pointer; transition: transform .12s ease-out;
+}
+.btn:active { transform: scale(.98); }
+.btn:disabled { cursor: progress; opacity: .7; }
+select, input[type="text"] {
+  width: 100%; min-height: 52px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); min-width: 0;
+}
+.seg { display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid var(--ink); border-radius: 10px; overflow: hidden; }
+.seg button { min-height: 50px; border: 0; background: var(--bg); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 700; }
+
+/* ---------- Startseite: Landschaft ---------- */
+#view-now { overflow-y: auto; overflow-x: hidden; padding-block: 20px 8px; background: linear-gradient(var(--sky-top), var(--sky-low) 70%); }
+.sky { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.sun { position: absolute; top: 28px; right: 34%; width: 120px; height: 120px; border-radius: 50%;
+  background: radial-gradient(circle, #fffbe8 0 22%, rgba(255, 236, 170, .7) 34%, rgba(255, 236, 170, 0) 70%); }
+.cloud { position: absolute; left: 0; fill: #fff; opacity: .85; animation: drift linear infinite; }
+.cloud.c1 { top: 120px; width: 150px; animation-duration: 140s; animation-delay: -40s; }
+.cloud.c2 { top: 56px; width: 96px; opacity: .7; animation-duration: 190s; animation-delay: -120s; }
+@keyframes drift { from { transform: translateX(-180px); } to { transform: translateX(calc(100vw + 40px)); } }
+
+.now-top { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; flex: 1; min-height: 340px; }
+/* Ebenen: Himmel < Ufer und Wasser < Text < Pegellatte */
+.now-text { --muted: #353c3f; display: flex; flex-direction: column; gap: 14px; min-width: 0; position: relative; z-index: 3; }
 .place { font-size: 20px; color: var(--muted); margin: 0; font-weight: 500; }
 .level { margin: 0; font-size: clamp(76px, 25vw, 150px); line-height: 1; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .level small { font-size: 0.4em; font-weight: 500; letter-spacing: 0; margin-left: 0.08em; color: var(--muted); }
-.status { display: inline-block; align-self: flex-start; font-size: 17px; font-weight: 600; padding: 3px 12px; border-radius: 6px; background: var(--river-soft); }
+.status { align-self: flex-start; font-size: 17px; font-weight: 600; padding: 3px 12px; border-radius: 999px; background: rgba(255, 255, 255, .75); }
+.status.low { background: #fdecc8; color: #6b4300; }
+.status.high { background: #fde0dc; color: #8a1c12; }
 .facts { margin: 0; display: grid; gap: 10px; }
 .facts div { display: flex; flex-direction: column; }
 .facts dt { font-size: 15px; color: var(--muted); }
 .facts dd { margin: 0; font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.staff { width: 74px; height: 100%; min-height: 320px; display: block; position: relative; z-index: 2; }
-/* Fluss: liegt über dem Hintergrund, unter der Pegellatte; Oberkante = aktuelle Pegelmarke */
-.river { position: absolute; z-index: 1; pointer-events: none; overflow: hidden; opacity: 0.2; left: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); right: calc(-1 * max(16px, env(safe-area-inset-right, 0px))); }
-.river[hidden] { display: none; }
-.river::before, .river::after {
-  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 16px; background-repeat: repeat-x;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 16'%3E%3Cpath d='M0 8Q30 2 60 8T120 8V16H0Z' fill='%2366c7f4'/%3E%3C/svg%3E");
-  background-size: 120px 16px; animation: wave 7s linear infinite;
-}
-.river::after { top: 3px; background-size: 180px 16px; animation-duration: 11s; animation-direction: reverse; }
-.river i { position: absolute; left: 0; right: 0; top: 14px; bottom: 0; background: #66c7f4; }
-@keyframes wave { to { background-position-x: 360px; } }
-@media (prefers-reduced-motion: reduce) { .river::before, .river::after { animation: none; } }
-.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.btn {
-  min-height: 52px; padding: 0 18px; border-radius: 8px; border: 2px solid var(--ink); background: var(--surface);
-  font-weight: 600; cursor: pointer;
-}
-.btn.primary { background: var(--btn); border-color: var(--btn); color: var(--btn-ink); }
-.banner { margin: 0; padding: 10px 14px; border-radius: 8px; background: var(--warn-bg); color: var(--warn-ink); font-size: 17px; }
-.source { margin: 0; font-size: 14px; color: var(--muted); }
-.source a { color: inherit; }
+.facts dd span { font-size: 16px; color: var(--muted); font-weight: 400; }
+.now-foot { margin-top: auto; display: grid; gap: 10px; padding-top: 10px; max-width: 420px; }
+.now-foot .btn { border-color: #fff; box-shadow: 0 6px 18px rgba(10, 60, 90, .18); }
+.banner { margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--warn-bg); color: var(--warn-ink); font-size: 17px; }
 
-/* Verlauf */
-.month-bar { flex: none; display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, 92px) 52px; gap: 6px; padding-block: 10px; align-items: center; }
-.arrow { width: 52px; height: 52px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); font-size: 26px; line-height: 1; cursor: pointer; }
-.arrow:disabled { opacity: 0.35; }
-select, input[type="text"] {
-  width: 100%; min-height: 52px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); min-width: 0;
+.staff { width: 74px; height: 100%; min-height: 340px; display: block; position: relative; z-index: 4; }
+.staff .frame { fill: #fff; stroke: #7a1d16; stroke-width: 1.5; }
+.staff .seg-red { fill: var(--staff-red); }
+.staff .tick { fill: var(--ink); font-size: 14px; font-weight: 600; }
+.staff .under { fill: #cfeaf8; }
+.staff .under-seg { fill: #4a9bd0; }
+.staff .mark { fill: var(--ink); }
+
+/* Wasser: Oberkante = aktuelle Pegelmarke, reicht bis unten */
+.river { position: absolute; z-index: 1; bottom: -8px; pointer-events: none; left: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); right: calc(-1 * max(16px, env(safe-area-inset-right, 0px))); }
+.river .bank { position: absolute; left: 0; bottom: calc(100% - 10px); width: 100%; height: auto; aspect-ratio: 800 / 84; min-height: 84px; display: block; }
+.river::before, .river::after {
+  content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 16px; background-repeat: repeat-x;
+  animation: wave 7s linear infinite;
 }
+.river::before { background-size: 180px 16px; animation-duration: 11s; animation-direction: reverse;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 16'%3E%3Cpath d='M0 8Q30 2 60 8T120 8V16H0Z' fill='%23c4e9f9'/%3E%3C/svg%3E"); }
+.river::after { top: 4px; background-size: 120px 16px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 16'%3E%3Cpath d='M0 8Q30 2 60 8T120 8V16H0Z' fill='%239ad7f5'/%3E%3C/svg%3E"); }
+.river i { position: absolute; z-index: 1; left: 0; right: 0; top: 18px; bottom: 0; background: linear-gradient(var(--water-top), var(--water-low)); }
+@keyframes wave { to { background-position-x: 360px; } }
+@media (prefers-reduced-motion: reduce) { .river::before, .river::after, .cloud { animation: none; } }
+
+/* ---------- Verlauf ---------- */
+.month-bar { flex: none; display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, 92px) 52px; gap: 6px; padding-block: 10px; align-items: center; }
+.arrow { width: 52px; height: 52px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-size: 24px; display: grid; place-items: center; cursor: pointer; }
+.arrow:disabled { opacity: 0.35; }
 .pager { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .pager::-webkit-scrollbar { display: none; }
 .page { flex: 0 0 100%; width: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px; overflow-y: auto; }
 .stats { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-width: 0; }
+.stat { background: var(--soft); border-radius: 10px; padding: 8px 12px; min-width: 0; }
 .stat span { display: block; font-size: 15px; color: var(--muted); }
 .stat b { display: block; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .chart { flex: 1; min-height: 230px; position: relative; }
@@ -124,34 +135,22 @@ select, input[type="text"] {
 .chart text { font-family: var(--font); font-variant-numeric: tabular-nums; }
 .grid { stroke: var(--line); stroke-width: 1; }
 .tick { fill: var(--muted); font-size: 14px; }
-.barm { fill: var(--river); }
+.barm { fill: #8f989c; }
 .barm.sel { fill: var(--ink); }
-.todaycol { fill: var(--river-soft); }
-.now-line { stroke: var(--mark); stroke-width: 2; }
-.now-pill { fill: var(--mark); }
-.now-label { fill: var(--on-mark); font-size: 15px; font-weight: 700; }
+.todaycol { fill: var(--soft); }
+.now-line { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.now-pill { fill: var(--ink); }
+.now-label { fill: var(--bg); font-size: 15px; font-weight: 700; }
 .hit { fill: transparent; cursor: pointer; }
 .dayinfo { flex: none; min-height: 58px; font-size: 17px; color: var(--muted); margin: 0; }
 .dayinfo strong { color: var(--ink); font-weight: 600; }
 
-/* Tabelle */
+/* ---------- Tabelle ---------- */
 #view-table { overflow-y: auto; }
 .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-block: 12px; }
 .filters label { display: flex; flex-direction: column; gap: 3px; font-size: 15px; color: var(--muted); min-width: 0; }
 .filters label > * { color: var(--ink); font-size: 18px; }
 .wide { grid-column: 1 / -1; }
-.seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.seg button { min-height: 50px; border: 0; background: var(--surface); cursor: pointer; }
-.seg.three { grid-template-columns: repeat(3, 1fr); }
-.seg button[aria-pressed="true"] { background: var(--btn); color: var(--btn-ink); font-weight: 700; }
-.seg { border: 2px solid var(--ink); }
-
-/* Optionen */
-#view-settings { overflow-y: auto; padding-block: 20px 16px; gap: 22px; }
-#view-settings h2 { margin: 0; font-size: 26px; }
-.set-group { display: flex; flex-direction: column; gap: 8px; }
-.set-l { font-size: 15px; color: var(--muted); }
-.hint { margin: 0; font-size: 16px; color: var(--muted); }
 .summary { margin: 0; padding-bottom: 10px; font-size: 16px; color: var(--muted); }
 .summary b { color: var(--ink); font-weight: 600; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -162,7 +161,15 @@ tbody th { font-weight: 500; }
 td b { font-size: 20px; font-weight: 600; display: block; line-height: 1.2; }
 td small { font-size: 14px; color: var(--muted); display: block; }
 .more { display: block; width: 100%; margin-block: 14px 20px; }
-.empty { padding: 24px 0; color: var(--muted); }
+
+/* ---------- Optionen ---------- */
+#view-settings { overflow-y: auto; padding-block: 20px 16px; gap: 22px; }
+#view-settings h2 { margin: 0; font-size: 26px; }
+.set-group { display: flex; flex-direction: column; gap: 8px; max-width: 480px; }
+.set-l { font-size: 15px; color: var(--muted); }
+.hint, .source { margin: 0; font-size: 16px; color: var(--muted); }
+.source a { color: inherit; text-underline-offset: 3px; }
+
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 @media (min-height: 760px) { .stat b { font-size: 34px; } }
 </style>
@@ -170,6 +177,11 @@ td small { font-size: 14px; color: var(--muted); display: block; }
 <body>
 <main>
   <section class="view gutter" id="view-now" role="tabpanel" aria-label="Aktueller Pegel">
+    <div class="sky" aria-hidden="true">
+      <div class="sun"></div>
+      <svg class="cloud c1" viewBox="0 0 150 60"><path d="M20 58a20 20 0 0 1 4-39 28 28 0 0 1 52-9 22 22 0 0 1 38 10 20 20 0 0 1 16 38z"/></svg>
+      <svg class="cloud c2" viewBox="0 0 150 60"><path d="M20 58a20 20 0 0 1 4-39 28 28 0 0 1 52-9 22 22 0 0 1 38 10 20 20 0 0 1 16 38z"/></svg>
+    </div>
     <div class="now-top">
       <div class="now-text">
         <p class="place">Rhein bei Bonn</p>
@@ -183,20 +195,28 @@ td small { font-size: 14px; color: var(--muted); display: block; }
         </dl>
         <div class="now-foot">
           <p class="banner" id="banner" hidden></p>
-          <button class="btn primary" id="reload" type="button">Aktualisieren</button>
+          <button class="btn" id="reload" type="button">Aktualisieren</button>
         </div>
       </div>
-      <div class="river" id="river" hidden><i></i></div>
+      <div class="river" id="river" hidden aria-hidden="true">
+        <!-- gegenüberliegendes Ufer: Siebengebirge mit Drachenfels -->
+        <svg class="bank" viewBox="0 0 800 84" preserveAspectRatio="xMidYMax slice">
+          <path fill="#c3dccf" d="M0 84V58c60-10 110-22 170-20s90 14 140 10 70-30 120-34 80 18 130 20 80-12 130-6 70 16 110 18v38z"/>
+          <path fill="#94bfa3" d="M0 84V68c50-6 90-4 140-12s60-30 92-34l8-6 6 4 8-2c30 8 44 34 84 40s90-6 140-2 70 14 120 12 110-12 202-6v38z"/>
+          <path fill="#7aae8d" d="M232 22h6v-8h3v-3h3v3h3v8h5l-2 6h-16z"/>
+        </svg>
+        <i></i>
+      </div>
       <svg class="staff" id="staff" role="img" aria-label="Pegellatte von 0 bis 10 Meter"></svg>
     </div>
   </section>
 
   <section class="view" id="view-chart" role="tabpanel" aria-label="Verlauf je Monat" hidden>
     <div class="month-bar gutter">
-      <button class="arrow" id="m-prev" type="button" aria-label="Vorheriger Monat">‹</button>
+      <button class="arrow" id="m-prev" type="button" aria-label="Vorheriger Monat"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <select id="m-month" aria-label="Monat"></select>
       <select id="m-year" aria-label="Jahr"></select>
-      <button class="arrow" id="m-next" type="button" aria-label="Nächster Monat">›</button>
+      <button class="arrow" id="m-next" type="button" aria-label="Nächster Monat"><svg class="ico" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
     <div class="pager" id="pager"></div>
   </section>
@@ -231,14 +251,6 @@ td small { font-size: 14px; color: var(--muted); display: block; }
   <section class="view gutter" id="view-settings" role="tabpanel" aria-label="Optionen" hidden>
     <h2>Optionen</h2>
     <div class="set-group">
-      <span class="set-l" id="theme-l">Darstellung</span>
-      <div class="seg three" role="group" aria-labelledby="theme-l">
-        <button type="button" data-theme-set="auto" aria-pressed="true">Automatisch</button>
-        <button type="button" data-theme-set="light" aria-pressed="false">Hell</button>
-        <button type="button" data-theme-set="dark" aria-pressed="false">Dunkel</button>
-      </div>
-    </div>
-    <div class="set-group">
       <span class="set-l">App</span>
       <button class="btn" id="install" type="button">Als App speichern</button>
       <p class="hint" id="install-hint" hidden></p>
@@ -250,7 +262,7 @@ td small { font-size: 14px; color: var(--muted); display: block; }
 
 <nav role="tablist" aria-label="Reiter">
   <button type="button" role="tab" data-view="now" aria-selected="true">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16c2.5 0 2.5 2 5 2s2.500-2 5-2 2.500 2 5 2 2.500-2 5-2"/><path d="M12 3v9M8 8l4 4 4-4"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16c2.5 0 2.5 2 5 2s2.5-2 5-2 2.5 2 5 2 2.5-2 5-2"/><path d="M12 3v9M8 8l4 4 4-4"/></svg>
     Pegel
   </button>
   <button type="button" role="tab" data-view="chart" aria-selected="false">
@@ -269,8 +281,12 @@ td small { font-size: 14px; color: var(--muted); display: block; }
 
 <script>
 'use strict';
-const CONFIG = { version: '5', date: '05.12.2026', refreshMinutes: 5 };
-const API = 'https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations/593647aa-9fea-43ec-a7d6-6476a76ae868';
+const CONFIG = {
+  version: '6', date: '19.12.2026',
+  refreshMinutes: 5,                                  // automatisch neu laden, solange die App offen ist
+  station: '593647aa-9fea-43ec-a7d6-6476a76ae868'     // PEGELONLINE-Station Bonn
+};
+const API = 'https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations/' + CONFIG.station;
 const MONTHS = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const WD = ['So','Mo','Di','Mi','Do','Fr','Sa'];
 const STORE_DAYS = 'pegel.days.v1', STORE_NOW = 'pegel.now.v1';
@@ -284,8 +300,10 @@ const store = {
 const fmt1 = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const dm = cm => Math.round(cm / 10) / 10;            // auf eine Kommastelle in Metern
 const m = cm => fmt1.format(dm(cm));
+const signed = cm => { const v = dm(cm); return (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt1.format(Math.abs(v)) + ' m'; };
 const dateDE = d => d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4);
 const dateShort = d => d.slice(8, 10) + '.' + d.slice(5, 7) + '.';
+const localDay = (t = new Date()) => t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
 const weekday = d => WD[new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)).getDay()];
 const monthName = key => MONTHS[+key.slice(5, 7) - 1] + ' ' + key.slice(0, 4);
 const daysInMonth = key => new Date(+key.slice(0, 4), +key.slice(5, 7), 0).getDate();
@@ -296,12 +314,14 @@ const svgEl = (name, attrs, text) => {
   if (text != null) e.textContent = text;
   return e;
 };
+const arrowIcon = deg => `<svg class="ico" viewBox="0 0 24 24" style="transform:rotate(${deg}deg)" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
 
 /* ---------- Daten ---------- */
 const days = new Map();     // 'JJJJ-MM-TT' -> {min,minT,max,maxT}
 let months = [];            // je Monat: {key,min,minD,minT,max,maxD,maxT}
 let dayRows = [];
 let now = store.get(STORE_NOW);   // zuletzt bekannter Messwert
+let lastError = false;
 
 function addValue(date, time, v, overlay) {
   const o = days.get(date);
@@ -313,9 +333,8 @@ function addValue(date, time, v, overlay) {
 }
 
 function rebuild() {
-  const keys = [...days.keys()].sort();
   const byMonth = new Map();
-  dayRows = keys.map(k => {
+  dayRows = [...days.keys()].sort().map(k => {
     const o = days.get(k), mk = k.slice(0, 7);
     let a = byMonth.get(mk);
     if (!a) byMonth.set(mk, a = { key: mk, min: o.min, minD: k, minT: o.minT, max: o.max, maxD: k, maxT: o.maxT });
@@ -326,20 +345,19 @@ function rebuild() {
   months = [...byMonth.values()];
 }
 
+// Auf dem Handy gesammelte Tage dazumischen, damit nach der Verlaufsdatei keine Lücke entsteht
+function mergeLocal() {
+  const local = store.get(STORE_DAYS) || {};
+  for (const d in local) { const o = local[d]; addValue(d, o.minT, o.min); addValue(d, o.maxT, o.max); }
+}
+
 async function loadHistory() {
   const res = await fetch('verlauf.csv');
   if (!res.ok) throw new Error('verlauf.csv ' + res.status);
   const lines = (await res.text()).split('\n');
   for (let i = 1; i < lines.length; i++) {
     const p = lines[i].split(',');
-    if (p.length < 5) continue;
-    days.set(p[0], { min: +p[1], minT: p[2], max: +p[3], maxT: p[4] });
-  }
-  // Auf dem Handy gesammelte Tage dazumischen, damit nach der Verlaufsdatei keine Lücke entsteht
-  const local = store.get(STORE_DAYS) || {};
-  for (const d in local) {
-    const o = local[d];
-    addValue(d, o.minT, o.min); addValue(d, o.maxT, o.max);
+    if (p.length >= 5) days.set(p[0], { min: +p[1], minT: p[2], max: +p[3], maxT: p[4] });
   }
 }
 
@@ -349,7 +367,11 @@ const closest = (list, targetMs) => {
   return gap <= 45 * 60000 ? best : null;
 };
 
-async function refresh() {
+// Nur eine Abfrage gleichzeitig
+let pending = null;
+const refresh = () => pending || (pending = loadCurrent().finally(() => { pending = null; }));
+
+async function loadCurrent() {
   const btn = $('reload');
   btn.disabled = true; btn.textContent = 'Wird geladen …';
   try {
@@ -375,8 +397,7 @@ async function refresh() {
       value: cur.value, ts: cur.timestamp, state: cur.stateMnwMhw,
       trend: h3 ? cur.value - h3.value : null,
       yesterday: h24 ? h24.value : null,
-      mean: mean ? mean.value : (now && now.mean) || null,
-      fetchedAt: Date.now()
+      mean: mean ? mean.value : (now && now.mean) || null
     };
     store.set(STORE_NOW, now);
     lastError = false;
@@ -388,29 +409,29 @@ async function refresh() {
   btn.disabled = false; btn.textContent = 'Aktualisieren';
   renderNow();
 }
-let lastError = false;
 
 /* ---------- Reiter 1: aktueller Pegel ---------- */
 function renderStaff(cm) {
-  const svg = $('staff'), W = svg.clientWidth || 74, H = svg.clientHeight || 320;
+  const svg = $('staff'), W = svg.clientWidth || 74, H = svg.clientHeight || 340;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.textContent = '';
   const top = 12, bottom = H - 12, x = W - 30, sw = 22;
   const y = v => bottom - (v / 1000) * (bottom - top);
-  const cs = getComputedStyle(document.documentElement);
-  const ink = cs.getPropertyValue('--ink'), surf = cs.getPropertyValue('--surface');
-  svg.append(svgEl('rect', { x, y: top, width: sw, height: bottom - top, fill: surf, stroke: ink, 'stroke-width': 1 }));
-  for (let i = 0; i < 10; i++) if (i % 2 === 0) svg.append(svgEl('rect', { x, y: y((i + 1) * 100), width: sw, height: y(i * 100) - y((i + 1) * 100), fill: ink }));
-  for (let i = 0; i <= 10; i += 2) svg.append(svgEl('text', { x: x - 6, y: y(i * 100) + 5, 'text-anchor': 'end', class: 'tick', 'font-family': 'inherit' }, String(i)));
+  svg.append(svgEl('rect', { class: 'frame', x, y: top, width: sw, height: bottom - top }));
+  for (let i = 0; i < 10; i += 2) svg.append(svgEl('rect', { class: 'seg-red', x: x + 0.75, y: y((i + 1) * 100), width: sw - 1.5, height: y(i * 100) - y((i + 1) * 100) }));
+  for (let i = 0; i <= 10; i += 2) svg.append(svgEl('text', { class: 'tick', x: x - 6, y: y(i * 100) + 5, 'text-anchor': 'end' }, String(i)));
   const river = $('river');
   river.hidden = cm == null;
-  if (cm != null) {
-    const yy = y(Math.max(0, Math.min(1000, cm)));
-    river.style.top = (svg.getBoundingClientRect().top - svg.parentElement.getBoundingClientRect().top + yy - 8) + 'px';
-    river.style.height = (bottom - yy + 8) + 'px';
-    svg.append(svgEl('rect', { x: x + 1, y: yy, width: sw - 2, height: bottom - yy, fill: 'var(--river)', opacity: 0.85 }));
-    svg.append(svgEl('path', { d: `M${x - 2} ${yy - 2}h${sw + 10}v4h-${sw + 10}z`, fill: 'var(--mark)' }));
+  if (cm == null) return;
+  const yy = y(Math.max(0, Math.min(1000, cm)));
+  river.style.top = (svg.getBoundingClientRect().top - svg.parentElement.getBoundingClientRect().top + yy - 8) + 'px';
+  // unter Wasser: Latte blau getönt statt rot-weiß
+  svg.append(svgEl('rect', { class: 'under', x: x + 0.75, y: yy, width: sw - 1.5, height: bottom - yy }));
+  for (let i = 0; i < 10; i += 2) {
+    const a = Math.max(yy, y((i + 1) * 100)), b = y(i * 100);
+    if (b > a) svg.append(svgEl('rect', { class: 'under-seg', x: x + 0.75, y: a, width: sw - 1.5, height: b - a }));
   }
+  svg.append(svgEl('path', { class: 'mark', d: `M${x - 4} ${yy - 2}h${sw + 12}v4h-${sw + 12}z` }));
 }
 
 function renderNow() {
@@ -423,48 +444,46 @@ function renderNow() {
     return;
   }
   $('level').innerHTML = m(now.value) + '<small>m</small>';
-  const stateText = { low: 'Niedrigwasser', normal: 'Normaler Wasserstand', high: 'Hochwasser' }[now.state];
-  $('status').hidden = !stateText; $('status').textContent = stateText || '';
-  $('f-time').textContent = dateDE(now.ts) + ', ' + now.ts.slice(11, 16) + ' Uhr';
-  let tr = '–';
-  if (now.trend != null) tr = now.trend >= 2 ? '↑ steigt' : now.trend <= -2 ? '↓ fällt' : '→ gleichbleibend';
-  $('f-trend').textContent = tr;
-  $('f-yesterday').textContent = now.yesterday != null ? m(now.yesterday) + ' m' : '–';
-  $('f-mean').textContent = now.mean != null ? m(now.mean) + ' m' : '–';
+  const st = { low: 'Niedrigwasser', normal: 'Normaler Wasserstand', high: 'Hochwasser' }[now.state];
+  const status = $('status');
+  status.hidden = !st; status.textContent = st || ''; status.className = 'status ' + (now.state || '');
+  const day = now.ts.slice(0, 10);
+  $('f-time').textContent = (day === localDay() ? 'heute' : dateDE(day)) + ', ' + now.ts.slice(11, 16) + ' Uhr';
+  const tr = now.trend;
+  $('f-trend').innerHTML = tr == null ? '–'
+    : tr >= 2 ? `${arrowIcon(-90)} steigt <span>+${tr} cm in 3 Std.</span>`
+    : tr <= -2 ? `${arrowIcon(90)} fällt <span>−${-tr} cm in 3 Std.</span>`
+    : `${arrowIcon(0)} gleichbleibend`;
+  $('f-yesterday').innerHTML = now.yesterday != null ? `${m(now.yesterday)} m <span>(heute ${signed(now.value - now.yesterday)})</span>` : '–';
+  $('f-mean').innerHTML = now.mean != null ? `${m(now.mean)} m <span>(aktuell ${signed(now.value - now.mean)})</span>` : '–';
   const ageH = (Date.now() - Date.parse(now.ts)) / 3600000;
-  if (lastError) {
-    banner.hidden = false;
-    banner.textContent = 'Keine Verbindung. Angezeigt wird der zuletzt geladene Wert.';
-  } else if (ageH > 2) {
-    banner.hidden = false;
-    banner.textContent = 'Die Messstelle hat seit über ' + Math.floor(ageH) + ' Stunden keinen neuen Wert geliefert.';
-  } else banner.hidden = true;
+  banner.hidden = !lastError && ageH <= 2;
+  banner.textContent = lastError ? 'Keine Verbindung. Angezeigt wird der zuletzt geladene Wert.'
+    : 'Die Messstelle hat seit über ' + Math.floor(ageH) + ' Stunden keinen neuen Wert geliefert.';
   renderStaff(now.value);
 }
 
 /* ---------- Reiter 2: Verlauf je Monat ---------- */
-let chartReady = false, curIdx = 0, ticking = false;
+let chartReady = false, curIdx = 0, curKey = null, onLatest = true, ticking = false;
 const rendered = new Set();
 const selected = new Map();   // Monat -> gewählter Tag
 
 function setupPager() {
   const pager = $('pager');
   if (pager.children.length !== months.length) {
-    const keepKey = months[curIdx] && chartReady ? months[curIdx].key : null;
-    const wasLast = chartReady && curIdx === pager.children.length - 1;
     pager.textContent = '';
     rendered.clear();
     const frag = document.createDocumentFragment();
-    months.forEach(a => {
+    for (const a of months) {
       const p = document.createElement('div');
       p.className = 'page gutter'; p.dataset.key = a.key;
       p.setAttribute('aria-label', monthName(a.key));
       frag.append(p);
-    });
+    }
     pager.append(frag);
-    let idx = months.length - 1;
-    if (keepKey && !wasLast) idx = Math.max(0, months.findIndex(a => a.key === keepKey));
-    curIdx = idx;
+    // Wer auf dem neuesten Monat war, bleibt dort, auch wenn ein neuer Monat dazukommt
+    const keep = onLatest ? -1 : months.findIndex(a => a.key === curKey);
+    curIdx = keep < 0 ? months.length - 1 : keep;
   }
   const years = [...new Set(months.map(a => a.key.slice(0, 4)))];
   $('m-year').innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
@@ -482,10 +501,11 @@ function jumpTo(idx, smooth) {
 function syncBar() {
   const a = months[curIdx];
   if (!a) return;
+  curKey = a.key; onLatest = curIdx === months.length - 1;
   $('m-year').value = a.key.slice(0, 4);
   $('m-month').value = a.key.slice(5, 7);
   $('m-prev').disabled = curIdx === 0;
-  $('m-next').disabled = curIdx === months.length - 1;
+  $('m-next').disabled = onLatest;
 }
 
 function renderNear() {
@@ -506,13 +526,12 @@ function renderMonth(i) {
     <div class="chart"></div>
     <p class="dayinfo" aria-live="polite"></p>`;
   drawChart(page, a);
-  showDay(page, a, selected.get(a.key));
+  showDay(page, selected.get(a.key));
 }
 
-function showDay(page, a, d) {
-  const info = page.querySelector('.dayinfo');
+function showDay(page, d) {
   const o = d && days.get(d);
-  info.innerHTML = o
+  page.querySelector('.dayinfo').innerHTML = o
     ? `<strong>${weekday(d)}, ${dateDE(d)}</strong><br>von ${m(o.min)} m (${o.minT} Uhr) bis ${m(o.max)} m (${o.maxT} Uhr)`
     : 'Auf einen Tag tippen zeigt seine Werte. Zum Blättern wischen.';
   page.querySelectorAll('.barm').forEach(b => b.classList.toggle('sel', b.dataset.d === d));
@@ -529,31 +548,29 @@ function drawChart(page, a) {
   let lo = a.min, hi = a.max;
   if (cur != null) { lo = Math.min(lo, cur); hi = Math.max(hi, cur); }
   const span = Math.max(hi - lo, 20);
-  const pad = span * 0.1;
-  const y0 = Math.max(0, lo - pad), y1 = hi + pad + (cur != null ? span * 0.08 : 0);
+  const y0 = Math.max(0, lo - span * 0.1), y1 = hi + span * 0.1 + (cur != null ? span * 0.08 : 0);
   const y = v => T + (y1 - v) / (y1 - y0) * (H - T - B);
-  const nDays = daysInMonth(a.key), plotW = W - L - R;
-  const x = d => L + (d - 1) * plotW / nDays;
-  const colW = plotW / nDays;
+  const nDays = daysInMonth(a.key), colW = (W - L - R) / nDays;
+  const x = d => L + (d - 1) * colW;
 
   // Raster: runde Meterwerte
   const step = [10, 20, 50, 100, 200, 500].find(s => (y1 - y0) / s <= 5) || 500;
-  for (let v = Math.ceil(y0 / step) * step + 0; v <= y1; v += step) {
+  for (let v = Math.ceil(y0 / step) * step; v <= y1; v += step) {
     svg.append(svgEl('line', { class: 'grid', x1: L, x2: W - R, y1: y(v), y2: y(v) }));
     svg.append(svgEl('text', { class: 'tick', x: L - 6, y: y(v) + 5, 'text-anchor': 'end' }, m(v) + ' m'));
   }
-  // Tage
-  [1, 8, 15, 22, 29].filter(d => d <= nDays).forEach(d =>
-    svg.append(svgEl('text', { class: 'tick', x: x(d) + colW / 2, y: H - 6, 'text-anchor': 'middle' }, String(d))));
-  const today = now ? now.ts.slice(0, 10) : '';
+  for (const d of [1, 8, 15, 22, 29]) if (d <= nDays)
+    svg.append(svgEl('text', { class: 'tick', x: x(d) + colW / 2, y: H - 6, 'text-anchor': 'middle' }, String(d)));
+  const today = localDay();
   const barW = Math.max(3, Math.min(colW - 3, 10));
+  const hits = [];
   for (let d = 1; d <= nDays; d++) {
     const key = a.key + '-' + String(d).padStart(2, '0'), o = days.get(key);
     if (key === today) svg.append(svgEl('rect', { class: 'todaycol', x: x(d), y: T, width: colW, height: H - T - B }));
-    if (o) {
-      const top = y(o.max), h = Math.max(y(o.min) - top, 4);
-      svg.append(svgEl('rect', { class: 'barm', 'data-d': key, x: x(d) + (colW - barW) / 2, y: top, width: barW, height: h, rx: Math.min(2, barW / 2) }));
-    }
+    if (!o) continue;
+    const top = y(o.max);
+    svg.append(svgEl('rect', { class: 'barm', 'data-d': key, x: x(d) + (colW - barW) / 2, y: top, width: barW, height: Math.max(y(o.min) - top, 4), rx: Math.min(2, barW / 2) }));
+    hits.push(svgEl('rect', { class: 'hit', 'data-d': key, x: x(d), y: T, width: colW, height: H - T - B }));
   }
   // aktueller Pegel: immer sichtbar
   if (cur != null) {
@@ -561,21 +578,17 @@ function drawChart(page, a) {
     svg.append(svgEl('line', { class: 'now-line', x1: L, x2: W - R, y1: yy, y2: yy }));
     const label = 'Aktuell ' + m(cur) + ' m', pw = 8 * label.length + 14, ph = 24;
     const py = yy - ph - 3 < T ? yy + 3 : yy - ph - 3;
-    svg.append(svgEl('rect', { class: 'now-pill', x: W - R - pw, y: py, width: pw, height: ph, rx: 4 }));
+    svg.append(svgEl('rect', { class: 'now-pill', x: W - R - pw, y: py, width: pw, height: ph, rx: 12 }));
     svg.append(svgEl('text', { class: 'now-label', x: W - R - pw / 2, y: py + 17, 'text-anchor': 'middle' }, label));
   }
-  // Tippflächen über die ganze Höhe
-  for (let d = 1; d <= nDays; d++) {
-    const key = a.key + '-' + String(d).padStart(2, '0');
-    if (!days.has(key)) continue;
-    const r = svgEl('rect', { class: 'hit', x: x(d), y: T, width: colW, height: H - T - B });
-    r.addEventListener('click', () => {
-      const same = selected.get(a.key) === key;
-      if (same) selected.delete(a.key); else selected.set(a.key, key);
-      showDay(page, a, selected.get(a.key));
-    });
-    svg.append(r);
-  }
+  // Tippflächen über die ganze Höhe, ein Listener für alle
+  svg.append(...hits);
+  svg.addEventListener('click', e => {
+    const key = e.target.classList.contains('hit') && e.target.dataset.d;
+    if (!key) return;
+    if (selected.get(a.key) === key) selected.delete(a.key); else selected.set(a.key, key);
+    showDay(page, selected.get(a.key));
+  });
   box.textContent = ''; box.append(svg);
 }
 
@@ -590,9 +603,7 @@ function redrawCharts() {
 function showChart() {
   if (!months.length) return;
   setupPager();
-  const first = !chartReady;
   chartReady = true;
-  if (first) curIdx = months.length - 1;
   jumpTo(curIdx, false);
   redrawCharts();
 }
@@ -613,7 +624,7 @@ $('m-next').addEventListener('click', () => jumpTo(curIdx + 1, true));
 function pick() {
   const key = $('m-year').value + '-' + $('m-month').value;
   let idx = months.findIndex(a => a.key === key);
-  if (idx < 0) idx = key < months[0].key ? 0 : months.length - 1;   // Monat noch nicht vorhanden: nächster passender
+  if (idx < 0) idx = key < months[0].key ? 0 : months.length - 1;   // Monat nicht vorhanden: nächster passender
   jumpTo(idx, false);
 }
 $('m-year').addEventListener('change', pick);
@@ -639,8 +650,7 @@ function filtered() {
   const year = $('f-year').value, mon = $('f-month').value;
   const lo = num($('f-min').value), hi = num($('f-max').value);
   const q = $('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const src = tbl.mode === 'month' ? months : dayRows;
-  return src.filter(r => {
+  return (tbl.mode === 'month' ? months : dayRows).filter(r => {
     if (year && r.key.slice(0, 4) !== year) return false;
     if (mon && r.key.slice(5, 7) !== mon) return false;
     // Zeile passt, wenn der Pegel in diesem Zeitraum im gesuchten Bereich lag
@@ -668,7 +678,7 @@ function renderTable() {
   $('more').hidden = rows.length <= tbl.limit;
   $('more').textContent = `Weitere anzeigen (noch ${(rows.length - tbl.limit).toLocaleString('de-DE')})`;
   const unit = isMonth ? (rows.length === 1 ? 'Monat' : 'Monate') : (rows.length === 1 ? 'Tag' : 'Tage');
-  if (!rows.length) { $('summary').innerHTML = 'Keine Einträge. Bitte die Filter ändern.'; }
+  if (!rows.length) $('summary').textContent = 'Keine Einträge. Bitte die Filter ändern.';
   else {
     let lo = rows[0], hi = rows[0];
     for (const r of rows) { if (r.min < lo.min) lo = r; if (r.max > hi.max) hi = r; }
@@ -703,6 +713,8 @@ document.querySelector('thead').addEventListener('click', e => {
 
 /* ---------- Ablauf ---------- */
 let activeView = 'now';
+const themeColor = document.querySelector('meta[name="theme-color"]');
+
 function dataChanged() {
   setupFilters();
   if (activeView === 'table') renderTable();
@@ -714,6 +726,7 @@ function setView(v) {
   activeView = v;
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.view === v));
   for (const n of ['now', 'chart', 'table', 'settings']) $('view-' + n).hidden = n !== v;
+  themeColor.content = v === 'now' ? '#a6daf4' : '#ffffff';   // Statusleiste passend zum Himmel
   if (v === 'chart') showChart();
   if (v === 'table') renderTable();
   if (v === 'now') renderNow();
@@ -723,8 +736,9 @@ document.querySelector('nav').addEventListener('click', e => {
 });
 $('reload').addEventListener('click', refresh);
 
-// Immer aktualisieren, sobald die App geöffnet oder wieder nach vorne geholt wird
-let lastRefresh = 0;
+// Immer aktualisieren, sobald die App geöffnet oder wieder nach vorne geholt wird.
+// Startwert jetzt: den ersten Abruf macht start() selbst, erst nach dem Laden des Verlaufs.
+let lastRefresh = Date.now();
 function refreshIfOpen() {
   if (document.visibilityState !== 'visible' || Date.now() - lastRefresh < 30000) return;
   lastRefresh = Date.now();
@@ -743,20 +757,8 @@ window.addEventListener('resize', () => {
   }, 150);
 });
 
-// Darstellung: automatisch (System), hell, dunkel
-function setTheme(t, save) {
-  const root = document.documentElement;
-  if (t === 'light' || t === 'dark') root.dataset.theme = t; else { delete root.dataset.theme; t = 'auto'; }
-  if (save) { try { localStorage.setItem('pegel.theme', t); } catch (e) {} }
-  document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', b.dataset.themeSet === t));
-  if (activeView === 'now') renderNow();
-}
-document.querySelectorAll('[data-theme-set]').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.themeSet, true)));
-try { setTheme(localStorage.getItem('pegel.theme') || 'auto', false); } catch (e) { setTheme('auto', false); }
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (activeView === 'now') renderNow(); });
+// Optionen: Version und Installation als App
 $('ver').textContent = 'Version ' + CONFIG.version + ', ' + CONFIG.date;
-
-// Installation als App
 let installEvent = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; });
 $('install').addEventListener('click', async () => {
@@ -772,16 +774,13 @@ window.addEventListener('appinstalled', () => { $('install').hidden = true; $('i
 (async function start() {
   renderNow();
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
-  if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') {
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
     // Neue Version übernommen: einmal neu laden, damit sie sofort sichtbar ist
     if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
   }
-  try { await loadHistory(); } catch (e) {
-    console.warn(e);
-    const local = store.get(STORE_DAYS) || {};
-    for (const d in local) { addValue(d, local[d].minT, local[d].min); addValue(d, local[d].maxT, local[d].max); }
-  }
+  try { await loadHistory(); } catch (e) { console.warn(e); }
+  mergeLocal();
   rebuild();
   setupFilters();
   setView('now');
