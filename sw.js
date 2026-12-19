@@ -1,5 +1,5 @@
 // Offline-Hülle der App. Erst Netz, dann Zwischenspeicher: neue Versionen kommen beim Öffnen von selbst an.
-const CACHE = 'rheinpegel-8';
+const CACHE = 'rheinpegel-9';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'verlauf.csv', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
