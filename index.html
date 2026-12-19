@@ -457,7 +457,7 @@ function renderNow() {
   $('f-yesterday').innerHTML = now.yesterday != null ? `${m(now.yesterday)} m <span>(heute ${signed(now.value - now.yesterday)})</span>` : '–';
   $('f-mean').innerHTML = now.mean != null ? `${m(now.mean)} m <span>(aktuell ${signed(now.value - now.mean)})</span>` : '–';
   const ageH = (Date.now() - Date.parse(now.ts)) / 3600000;
-  banner.hidden = !lastError && ageH <= 2;
+  banner.hidden = !lastError && !(ageH > 2);
   banner.textContent = lastError ? 'Keine Verbindung. Angezeigt wird der zuletzt geladene Wert.'
     : 'Die Messstelle hat seit über ' + Math.floor(ageH) + ' Stunden keinen neuen Wert geliefert.';
   renderStaff(now.value);

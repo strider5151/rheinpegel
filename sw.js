@@ -18,14 +18,10 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   // Pegeldaten laufen direkt zur Schnittstelle und werden nicht zwischengespeichert
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  e.respondWith(
-    // no-cache: immer beim Server nachfragen, damit neue Versionen sofort ankommen (GitHub Pages cacht sonst 10 Minuten)
-    fetch(e.request, { cache: 'no-cache' })
-      .then(res => {
-        // waitUntil: der Browser darf den Worker erst beenden, wenn die Offline-Kopie geschrieben ist
-        if (res.ok) { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy))); }
-        return res;
-      })
-      .catch(() => caches.match(e.request).then(r => r || caches.match('index.html')))
-  );
+  // no-cache: immer beim Server nachfragen, damit neue Versionen sofort ankommen (GitHub Pages cacht sonst 10 Minuten)
+  const net = fetch(e.request, { cache: 'no-cache' });
+  const copy = net.then(res => res.ok ? res.clone() : null);   // klonen, bevor die Antwort gelesen wird
+  e.respondWith(net.catch(() => caches.match(e.request).then(r => r || caches.match('index.html'))));
+  // Offline-Kopie schreiben; der Worker bleibt aktiv, bis sie gespeichert ist
+  e.waitUntil(copy.then(c => c && caches.open(CACHE).then(cache => cache.put(e.request, c))).catch(() => {}));
 });
