@@ -18,8 +18,9 @@ Die Adresse in Chrome öffnen, dann Optionen > "Als App speichern". Falls das ni
 ## Daten
 
 - Aktuell: PEGELONLINE-Schnittstelle, bei jedem Öffnen neu geladen (Station `593647aa-9fea-43ec-a7d6-6476a76ae868`).
-- `verlauf.csv`: Tageswerte (niedrigster und höchster Wert mit Uhrzeit) seit 1.1.2000 bis 5.11.2026, aus dem PEGELONLINE-Rohdaten-Download berechnet. Ungeprüfte Rohdaten, Lizenz DL-DE Zero 2.0.
-- Die Schnittstelle liefert immer die letzten 31 Tage. Die App speichert diese Tage auf dem Gerät und ergänzt damit den Verlauf. Für Tage in `verlauf.csv` gilt die Datei. Wird sie länger als 31 Tage nicht geöffnet, entsteht im Verlauf eine Lücke. Die lässt sich schließen, indem `verlauf.csv` durch einen neuen Download ersetzt wird.
+- `verlauf.csv`: Tageswerte (niedrigster und höchster Wert mit Uhrzeit) seit 1.1.2000, aus den PEGELONLINE-Rohdaten berechnet. Ungeprüfte Rohdaten, Lizenz DL-DE Zero 2.0. Vom 6. bis 24.11.2026 fehlen die Werte.
+- Eine GitHub-Automatik (`.github/workflows/verlauf.yml`) ergänzt die Datei jede Nacht um den fertigen Vortag und übernimmt Korrekturen der letzten 31 Tage. Von Hand starten: Actions > "Verlauf ergänzen" > Run workflow. Schlägt sie fehl, holt der nächste Lauf alles nach, solange die Pause unter 31 Tagen bleibt.
+- Zusätzlich speichert die App die letzten 31 Tage aus der Schnittstelle auf dem Gerät. Für Tage in `verlauf.csv` gilt die Datei.
 
 ## Neue Version einspielen
 

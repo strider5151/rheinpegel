@@ -1,0 +1,32 @@
+name: Verlauf ergänzen
+
+on:
+  schedule:
+    - cron: '23 1 * * *'   # täglich 2:23 Uhr (Sommer 3:23 Uhr)
+  workflow_dispatch:       # Knopf "Run workflow" unter Actions
+
+permissions:
+  contents: write          # verlauf.csv speichern
+  pages: write             # Seite neu veröffentlichen
+
+concurrency: verlauf
+
+jobs:
+  verlauf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - run: node .github/verlauf.mjs
+      - name: Speichern und veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --quiet verlauf.csv && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Verlauf bis $(tail -n 1 verlauf.csv | cut -d, -f1)" verlauf.csv
+          git pull --rebase
+          git push
+          # Änderungen aus Actions veröffentlicht GitHub Pages nicht von selbst
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
