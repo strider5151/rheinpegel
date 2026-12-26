@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- Rheinpegel Bonn, Version 9, 19.12.2026 -->
+<!-- Rheinpegel Bonn, Version 10, 26.12.2026 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://www.pegelonline.wsv.de; base-uri 'none'; form-action 'none'">
 <title>Rheinpegel Bonn</title>
 <meta name="description" content="Aktueller Wasserstand des Rheins am Pegel Bonn, Verlauf und Tabelle seit 2000.">
 <meta name="theme-color" content="#a6daf4">
@@ -20,15 +21,17 @@
   --bg: #ffffff; --soft: #f3f5f6; --ink: #16191b; --muted: #5c6366; --line: #e2e5e7;
   --sky-top: #a6daf4; --sky-low: #eaf7fd;
   --water-top: #9ad7f5; --water-low: #5fb6e6;
-  --staff-red: #d6372b; --warn-bg: #fdf0d8; --warn-ink: #6b4300;
+  --hill-far: #c3dccf; --hill-near: #94bfa3; --hill-top: #7aae8d;
+  --staff-red: #d6372b; --staff-line: #7a1d16; --staff-wet: #4a9bd0; --staff-wet-low: #cfeaf8;
+  --warn-bg: #fdecc8; --warn-ink: #6b4300; --high-bg: #fde0dc; --high-ink: #8a1c12;
   --font: Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
   color-scheme: light;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html, body { height: 100%; margin: 0; background: #fff; }
+html, body { height: 100%; margin: 0; background: var(--bg); }
 body {
-  background: var(--bg); color: var(--ink); font: 18px/1.4 var(--font);
+  color: var(--ink); font: 18px/1.4 var(--font);
   display: flex; flex-direction: column; overflow: hidden;
   padding-top: env(safe-area-inset-top, 0px);
   -webkit-tap-highlight-color: transparent;
@@ -38,10 +41,11 @@ main { flex: 1; min-height: 0; position: relative; }
 .view { position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; }
 button, select, input { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* nur für Screenreader */
 .gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .ico { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.12em; }
 
-/* Reiter */
+/* Navigation */
 nav {
   flex: none; display: grid; grid-template-columns: repeat(4, 1fr);
   background: var(--bg); border-top: 1px solid var(--line);
@@ -52,7 +56,7 @@ nav button {
   gap: 3px; font-size: 16px; color: var(--muted); cursor: pointer;
 }
 nav button svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-nav button[aria-selected="true"] { color: var(--ink); font-weight: 700; box-shadow: inset 0 3px 0 var(--ink); }
+nav button[aria-current] { color: var(--ink); font-weight: 700; box-shadow: inset 0 3px 0 var(--ink); }
 
 /* Knöpfe und Eingaben */
 .btn {
@@ -60,39 +64,43 @@ nav button[aria-selected="true"] { color: var(--ink); font-weight: 700; box-shad
   font-weight: 600; cursor: pointer; transition: transform .12s ease-out;
 }
 .btn:active { transform: scale(.98); }
-.btn:disabled { cursor: progress; opacity: .7; }
+.btn[aria-busy="true"] { cursor: progress; color: var(--muted); }
 select, input[type="text"] {
   width: 100%; min-height: 52px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); min-width: 0;
 }
 .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid var(--ink); border-radius: 10px; overflow: hidden; }
 .seg button { min-height: 50px; border: 0; background: var(--bg); cursor: pointer; }
+.seg button:focus-visible { outline-offset: -5px; }
+.seg button[aria-pressed="true"]:focus-visible { outline-color: var(--bg); }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 700; }
 
 /* ---------- Startseite: Landschaft ---------- */
 #view-now { overflow-y: auto; overflow-x: hidden; padding-block: 20px 8px;
-  background: linear-gradient(to top, #fff 20px, transparent 20px), linear-gradient(var(--sky-top), var(--sky-low) 70%); }
+  background: linear-gradient(to top, var(--bg) 20px, transparent 20px), linear-gradient(var(--sky-top), var(--sky-low) 70%);
+  background-attachment: local; }   /* scrollt auf kleinen Bildschirmen mit */
 .sky { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .sun { position: absolute; top: 24px; right: 92px; width: 120px; height: 120px; border-radius: 50%;
   background: radial-gradient(circle, #fffbe8 0 22%, rgba(255, 236, 170, .7) 34%, rgba(255, 236, 170, 0) 70%); }
 .sky.dawn .sun, .sky.dusk .sun { top: 70px; background: radial-gradient(circle, #fff3df 0 22%, rgba(255, 186, 120, .65) 36%, rgba(255, 186, 120, 0) 70%); }
 .sky.night .sun { background: radial-gradient(circle, #fffef6 0 16%, rgba(255, 255, 255, .45) 24%, rgba(255, 255, 255, 0) 56%); }   /* Mond */
 /* Wolken ziehen nur rechts neben der großen Zahl */
-.clouds { position: absolute; top: 0; right: 0; left: max(230px, 50%); height: 200px; overflow: hidden; container-type: inline-size; }
+.clouds { position: absolute; top: 0; right: 0; left: max(230px, 50%); height: 200px; overflow: hidden; container-type: inline-size;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 48px); mask-image: linear-gradient(to right, transparent, #000 48px); }
 .cloud { position: absolute; left: 0; fill: #fff; opacity: .85; animation: drift linear infinite; }
 .cloud.c1 { top: 110px; width: 130px; animation-duration: 120s; animation-delay: -30s; }
 .cloud.c2 { top: 36px; width: 90px; opacity: .7; animation-duration: 170s; animation-delay: -100s; }
 .sky.night .cloud { opacity: .45; }
 @keyframes drift { from { transform: translateX(-140px); } to { transform: translateX(calc(100cqw + 20px)); } }
 
-.now-top { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; flex: 1; min-height: 340px; }
+.now-top { position: relative; display: flex; flex: 1 0 auto; min-height: 340px; padding-right: 86px; }   /* rechts Platz für die Latte */
 /* Ebenen: Himmel < Ufer und Wasser < Text < Pegellatte */
-.now-text { --muted: #353c3f; display: flex; flex-direction: column; gap: 14px; min-width: 0; position: relative; z-index: 3; }
+.now-text { --muted: #353c3f; display: flex; flex-direction: column; gap: 14px; flex: 1; min-width: 0; position: relative; z-index: 3; }
 .place { font-size: 20px; color: var(--muted); margin: 0; font-weight: 500; }
 .level { margin: 0; font-size: clamp(76px, 25vw, 150px); line-height: 1; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .level small { font-size: 0.4em; font-weight: 500; letter-spacing: 0; margin-left: 0.08em; color: var(--muted); }
 .status { align-self: flex-start; font-size: 17px; font-weight: 600; padding: 3px 12px; border-radius: 999px; background: rgba(255, 255, 255, .75); }
-.status.low { background: #fdecc8; color: #6b4300; }
-.status.high { background: #fde0dc; color: #8a1c12; }
+.status.low { background: var(--warn-bg); color: var(--warn-ink); }
+.status.high { background: var(--high-bg); color: var(--high-ink); }
 .facts { margin: 0; display: grid; gap: 10px; }
 .facts div { display: flex; flex-direction: column; }
 .facts dt { font-size: 15px; color: var(--muted); }
@@ -102,32 +110,46 @@ select, input[type="text"] {
 .now-foot .btn { border-color: #fff; box-shadow: 0 6px 18px rgba(10, 60, 90, .18); }
 .banner { margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--warn-bg); color: var(--warn-ink); font-size: 17px; }
 
-.staff { width: 74px; height: 100%; min-height: 340px; display: block; position: relative; z-index: 4; }
-.staff .frame { fill: #fff; stroke: #7a1d16; stroke-width: 1.5; }
+.staff { position: absolute; z-index: 4; top: 0; right: 0; width: 74px; height: 100%; }
+.staff .frame { fill: #fff; stroke: var(--staff-line); stroke-width: 1.5; }
 .staff .seg-red { fill: var(--staff-red); }
 .staff .tick { fill: var(--ink); font-size: 14px; font-weight: 600; }
-.staff .under { fill: #cfeaf8; }
-.staff .under-seg { fill: #4a9bd0; }
+.staff .under { fill: var(--staff-wet-low); }
+.staff .under-seg { fill: var(--staff-wet); }
 .staff .mark { fill: var(--ink); }
 
 /* Wasser: Oberkante = aktuelle Pegelmarke, Unterkante = 0 m */
 .river { position: absolute; z-index: 1; bottom: 12px; pointer-events: none; left: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); right: calc(-1 * max(16px, env(safe-area-inset-right, 0px))); }
 .river .bank { position: absolute; left: 0; bottom: calc(100% - 10px); width: 100%; height: auto; aspect-ratio: 800 / 84; min-height: 84px; display: block; }
+/* Wellen sind 360 px breiter als das Wasser und werden nur verschoben; das kostet kaum Akku */
 .river::before, .river::after {
-  content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 16px; background-repeat: repeat-x;
-  animation: wave 7s linear infinite;
+  content: ""; position: absolute; z-index: 1; left: 0; right: -360px; top: 0; height: 16px; background-repeat: repeat-x;
+  animation: wave 21s linear infinite;
 }
-.river::before { background-size: 180px 16px; animation-duration: 11s; animation-direction: reverse;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 16'%3E%3Cpath d='M0 8Q30 2 60 8T120 8V16H0Z' fill='%23c4e9f9'/%3E%3C/svg%3E"); }
+.river::before { background-size: 180px 16px; animation-duration: 33s; animation-direction: reverse;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 16' preserveAspectRatio='none'%3E%3Cpath d='M0 8Q30 2 60 8T120 8V16H0Z' fill='%23c4e9f9'/%3E%3C/svg%3E"); }
 .river::after { top: 4px; background-size: 120px 16px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 16'%3E%3Cpath d='M0 8Q30 2 60 8T120 8V16H0Z' fill='%239ad7f5'/%3E%3C/svg%3E"); }
 .river i { position: absolute; z-index: 1; left: 0; right: 0; top: 18px; bottom: 0; background: linear-gradient(var(--water-top), var(--water-low)); }
-@keyframes wave { to { background-position-x: 360px; } }
+@keyframes wave { from { transform: translateX(-360px); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .river::before, .river::after, .cloud { animation: none; } }
+
+/* Handy im Querformat: Angaben neben die Zahl statt darunter */
+@media (max-height: 520px) and (min-width: 600px) {
+  #view-now { padding-top: 12px; }
+  .now-top { min-height: 240px; }
+  .now-text { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto auto 1fr; gap: 6px 36px; }
+  .level { font-size: 92px; }
+  .facts { grid-area: 1 / 2 / 4 / 3; grid-template-columns: repeat(2, auto); justify-content: start; align-content: center; gap: 14px 28px; }
+  .now-foot { grid-column: 1 / -1; align-self: end; width: 100%; }
+  .status { justify-self: start; }
+  .clouds, .sun { display: none; }
+}
 
 /* ---------- Verlauf ---------- */
 .month-bar { flex: none; display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, 92px) 52px; gap: 6px; padding-block: 10px; align-items: center; }
-.arrow { width: 52px; height: 52px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-size: 24px; display: grid; place-items: center; cursor: pointer; }
+.note { flex: none; margin: 0; padding-block: 10px; font-size: 16px; color: var(--muted); }
+.arrow { width: 52px; height: 52px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-size: 24px; display: grid; place-items: center; cursor: pointer; padding: 0; }
 .arrow:disabled { opacity: 0.35; }
 .pager { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .pager::-webkit-scrollbar { display: none; }
@@ -136,7 +158,8 @@ select, input[type="text"] {
 .stat { background: var(--soft); border-radius: 10px; padding: 8px 12px; min-width: 0; }
 .stat span { display: block; font-size: 15px; color: var(--muted); }
 .stat b { display: block; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.chart { flex: 1; min-height: 230px; position: relative; }
+.chart { flex: 1; min-height: 230px; position: relative; border-radius: 10px; }
+.chart:focus-visible { outline-offset: -3px; }
 .chart svg { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
 .chart text { font-family: var(--font); font-variant-numeric: tabular-nums; }
 .grid { stroke: var(--line); stroke-width: 1; }
@@ -161,7 +184,8 @@ select, input[type="text"] {
 .summary b { color: var(--ink); font-weight: 600; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 thead th { position: sticky; top: 0; background: var(--bg); z-index: 2; padding: 0; border-bottom: 2px solid var(--ink); text-align: left; }
-thead button { width: 100%; min-height: 50px; padding: 4px 10px 4px 0; border: 0; background: none; text-align: left; font-weight: 700; font-size: 16px; cursor: pointer; }
+thead button { width: 100%; min-height: 50px; padding: 4px 10px 4px 0; border: 0; background: none; text-align: left; font-weight: 700; font-size: 16px; cursor: pointer; white-space: nowrap; }
+thead button:focus-visible { outline-offset: -3px; }
 tbody td, tbody th { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; text-align: left; font-weight: 400; }
 tbody th { font-weight: 500; }
 td b { font-size: 20px; font-weight: 600; display: block; line-height: 1.2; }
@@ -170,19 +194,17 @@ td small { font-size: 14px; color: var(--muted); display: block; }
 
 /* ---------- Optionen ---------- */
 #view-settings { overflow-y: auto; padding-block: 20px 16px; gap: 22px; }
-#view-settings h2 { margin: 0; font-size: 26px; }
+#view-settings h1 { margin: 0; font-size: 26px; }
 .set-group { display: flex; flex-direction: column; gap: 8px; max-width: 480px; }
-.set-l { font-size: 15px; color: var(--muted); }
 .hint, .source { margin: 0; font-size: 16px; color: var(--muted); }
 .source a { color: inherit; text-underline-offset: 3px; }
 
-@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 @media (min-height: 760px) { .stat b { font-size: 34px; } }
 </style>
 </head>
 <body>
 <main>
-  <section class="view gutter" id="view-now" role="tabpanel" aria-label="Aktueller Pegel">
+  <section class="view gutter" id="view-now" aria-labelledby="h-now">
     <div class="sky" aria-hidden="true">
       <div class="sun"></div>
       <div class="clouds">
@@ -192,7 +214,7 @@ td small { font-size: 14px; color: var(--muted); display: block; }
     </div>
     <div class="now-top">
       <div class="now-text">
-        <p class="place">Rhein bei Bonn</p>
+        <h1 class="place" id="h-now">Rhein bei Bonn</h1>
         <p class="level" id="level" aria-live="polite">–</p>
         <span class="status" id="status" hidden></span>
         <dl class="facts">
@@ -209,9 +231,9 @@ td small { font-size: 14px; color: var(--muted); display: block; }
       <div class="river" id="river" hidden aria-hidden="true">
         <!-- gegenüberliegendes Ufer: Siebengebirge mit Drachenfels -->
         <svg class="bank" viewBox="0 0 800 84" preserveAspectRatio="xMidYMax slice">
-          <path fill="#c3dccf" d="M0 84V58c60-10 110-22 170-20s90 14 140 10 70-30 120-34 80 18 130 20 80-12 130-6 70 16 110 18v38z"/>
-          <path fill="#94bfa3" d="M0 84V68c50-6 90-4 140-12s60-30 92-34l8-6 6 4 8-2c30 8 44 34 84 40s90-6 140-2 70 14 120 12 110-12 202-6v38z"/>
-          <path fill="#7aae8d" d="M232 22h6v-8h3v-3h3v3h3v8h5l-2 6h-16z"/>
+          <path style="fill:var(--hill-far)" d="M0 84V58c60-10 110-22 170-20s90 14 140 10 70-30 120-34 80 18 130 20 80-12 130-6 70 16 110 18v38z"/>
+          <path style="fill:var(--hill-near)" d="M0 84V68c50-6 90-4 140-12s60-30 92-34l8-6 6 4 8-2c30 8 44 34 84 40s90-6 140-2 70 14 120 12 110-12 202-6v38z"/>
+          <path style="fill:var(--hill-top)" d="M232 22h6v-8h3v-3h3v3h3v8h5l-2 6h-16z"/>
         </svg>
         <i></i>
       </div>
@@ -219,20 +241,23 @@ td small { font-size: 14px; color: var(--muted); display: block; }
     </div>
   </section>
 
-  <section class="view" id="view-chart" role="tabpanel" aria-label="Verlauf je Monat" hidden>
+  <section class="view" id="view-chart" aria-labelledby="h-chart" hidden>
+    <h1 class="sr" id="h-chart">Verlauf je Monat</h1>
     <div class="month-bar gutter">
-      <button class="arrow" id="m-prev" type="button" aria-label="Vorheriger Monat"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="arrow" id="m-prev" type="button" aria-label="Vorheriger Monat"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <select id="m-month" aria-label="Monat"></select>
       <select id="m-year" aria-label="Jahr"></select>
-      <button class="arrow" id="m-next" type="button" aria-label="Nächster Monat"><svg class="ico" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="arrow" id="m-next" type="button" aria-label="Nächster Monat"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
+    <p class="note gutter" role="status" hidden></p>
     <div class="pager" id="pager"></div>
   </section>
 
-  <section class="view gutter" id="view-table" role="tabpanel" aria-label="Tabelle" hidden>
+  <section class="view gutter" id="view-table" aria-labelledby="h-table" hidden>
+    <h1 class="sr" id="h-table">Tabelle</h1>
     <form class="filters" id="filters" autocomplete="off">
       <label class="wide">Suche
-        <input type="text" id="q" placeholder="z. B. Juli 2021 oder 16.07.2021" enterkeyhint="search">
+        <input type="text" id="q" enterkeyhint="search" placeholder="z. B. Juli 2021 oder 16.07.2021">
       </label>
       <label>Jahr<select id="f-year"></select></label>
       <label>Monat<select id="f-month"></select></label>
@@ -244,6 +269,7 @@ td small { font-size: 14px; color: var(--muted); display: block; }
       </div>
       <button class="btn wide" type="reset">Filter zurücksetzen</button>
     </form>
+    <p class="note" role="status" hidden></p>
     <p class="summary" id="summary" aria-live="polite"></p>
     <table id="table">
       <thead><tr>
@@ -256,32 +282,31 @@ td small { font-size: 14px; color: var(--muted); display: block; }
     <button class="btn more" id="more" type="button" hidden>Weitere anzeigen</button>
   </section>
 
-  <section class="view gutter" id="view-settings" role="tabpanel" aria-label="Optionen" hidden>
-    <h2>Optionen</h2>
-    <div class="set-group">
-      <span class="set-l">App</span>
+  <section class="view gutter" id="view-settings" aria-labelledby="h-settings" hidden>
+    <h1 id="h-settings">Optionen</h1>
+    <div class="set-group" id="install-group">
       <button class="btn" id="install" type="button">Als App speichern</button>
-      <p class="hint" id="install-hint" hidden></p>
+      <p class="hint" id="install-hint" role="status" hidden></p>
     </div>
     <p class="source">Daten: <a href="https://www.pegelonline.wsv.de/gast/stammdaten?pegelnr=2710080" target="_blank" rel="noopener">PEGELONLINE</a> (WSV), ungeprüfte Rohdaten.</p>
     <p class="source" id="ver"></p>
   </section>
 </main>
 
-<nav role="tablist" aria-label="Reiter">
-  <button type="button" role="tab" data-view="now" aria-selected="true">
+<nav aria-label="Bereiche">
+  <button type="button" data-view="now" aria-current="page">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16c2.5 0 2.5 2 5 2s2.5-2 5-2 2.5 2 5 2 2.5-2 5-2"/><path d="M12 3v9M8 8l4 4 4-4"/></svg>
     Pegel
   </button>
-  <button type="button" role="tab" data-view="chart" aria-selected="false">
+  <button type="button" data-view="chart">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15V10M11 13V6M15 17v-6M19 12V5"/></svg>
     Verlauf
   </button>
-  <button type="button" role="tab" data-view="table" aria-selected="false">
+  <button type="button" data-view="table">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/></svg>
     Tabelle
   </button>
-  <button type="button" role="tab" data-view="settings" aria-selected="false">
+  <button type="button" data-view="settings">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
     Optionen
   </button>
@@ -290,8 +315,9 @@ td small { font-size: 14px; color: var(--muted); display: block; }
 <script>
 'use strict';
 const CONFIG = {
-  version: '9', date: '19.12.2026',
+  version: '10', date: '26.12.2026',                  // gleiche Nummer auch in sw.js
   refreshMinutes: 5,                                  // automatisch neu laden, solange die App offen ist
+  timeout: 15000,                                     // Abrufe nach so vielen ms aufgeben
   station: '593647aa-9fea-43ec-a7d6-6476a76ae868'     // PEGELONLINE-Station Bonn
 };
 const API = 'https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations/' + CONFIG.station;
@@ -311,7 +337,9 @@ const m = cm => fmt1.format(dm(cm));
 const signed = cm => { const v = dm(cm); return (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt1.format(Math.abs(v)) + ' m'; };
 const dateDE = d => d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4);
 const dateShort = d => d.slice(8, 10) + '.' + d.slice(5, 7) + '.';
-const localDay = (t = new Date()) => t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+const isoBonn = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });
+const today = () => isoBonn.format(new Date());       // heutiges Datum in Bonn, egal wo das Gerät steht
+const two = n => String(n).padStart(2, '0');
 const weekday = d => WD[new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)).getDay()];
 const monthName = key => MONTHS[+key.slice(5, 7) - 1] + ' ' + key.slice(0, 4);
 const daysInMonth = key => new Date(+key.slice(0, 4), +key.slice(5, 7), 0).getDate();
@@ -324,103 +352,144 @@ const svgEl = (name, attrs, text) => {
 };
 const arrowIcon = deg => `<svg class="ico" viewBox="0 0 24 24" style="transform:rotate(${deg}deg)" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
 
-/* ---------- Daten ---------- */
-const days = new Map();     // 'JJJJ-MM-TT' -> {min,minT,max,maxT}
-let months = [];            // je Monat: {key,min,minD,minT,max,maxD,maxT}
-let dayRows = [];
-let now = store.get(STORE_NOW);   // zuletzt bekannter Messwert
-let lastError = false;
-
-function addValue(date, time, v, overlay) {
-  const o = days.get(date);
-  if (!o) { const n = { min: v, minT: time, max: v, maxT: time }; days.set(date, n); if (overlay) overlay[date] = n; return; }
-  let changed = false;
-  if (v < o.min) { o.min = v; o.minT = time; changed = true; }
-  if (v > o.max) { o.max = v; o.maxT = time; changed = true; }
-  if (changed && overlay) overlay[date] = o;
+// Nur bei Änderung schreiben, damit Screenreader nicht alle paar Minuten dasselbe vorlesen
+const put = (el, html) => { if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; } };
+const monthOptions = MONTHS.map((n, i) => `<option value="${two(i + 1)}">${n}</option>`).join('');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+async function load(url, options, timeout = CONFIG.timeout) {
+  const res = await fetch(url, { ...options, signal: AbortSignal.timeout(timeout) });
+  if (!res.ok) throw new Error(url + ' ' + res.status);
+  return res;
 }
 
+/* ---------- Daten ---------- */
+// Zwei Quellen: verlauf.csv (fertiger Verlauf) und die auf dem Gerät gesammelten Tage aus der Schnittstelle.
+// rebuild() mischt beide, egal welche zuerst da ist.
+const csv = new Map();                       // 'JJJJ-MM-TT' -> {min,minT,max,maxT}
+let csvLast = '';                            // letzter Tag der Datei, oft unvollständig
+let csvState = 'idle';                       // idle, loading, ok, error
+const local = store.get(STORE_DAYS) || {};   // gleiche Form wie csv
+let days = new Map();
+let months = [];                             // je Monat: {key,min,minD,minT,max,maxD,maxT}
+let dayRows = [];                            // je Tag dieselbe Form
+let now = store.get(STORE_NOW);              // zuletzt bekannter Messwert
+let notice = '';                             // Hinweis auf der Startseite
+
+// Bereich a um Bereich b erweitern
+const widen = (a, b) => ({
+  ...(b.min < a.min ? { min: b.min, minT: b.minT } : { min: a.min, minT: a.minT }),
+  ...(b.max > a.max ? { max: b.max, maxT: b.maxT } : { max: a.max, maxT: a.maxT })
+});
+
 function rebuild() {
+  days = new Map(csv);
+  for (const d in local) {
+    if (!csv.has(d)) days.set(d, local[d]);
+    else if (d === csvLast) days.set(d, widen(csv.get(d), local[d]));
+  }
   const byMonth = new Map();
   dayRows = [...days.keys()].sort().map(k => {
-    const o = days.get(k), mk = k.slice(0, 7);
-    let a = byMonth.get(mk);
-    if (!a) byMonth.set(mk, a = { key: mk, min: o.min, minD: k, minT: o.minT, max: o.max, maxD: k, maxT: o.maxT });
-    if (o.min < a.min) { a.min = o.min; a.minD = k; a.minT = o.minT; }
-    if (o.max > a.max) { a.max = o.max; a.maxD = k; a.maxT = o.maxT; }
-    return { key: k, min: o.min, minD: k, minT: o.minT, max: o.max, maxD: k, maxT: o.maxT };
+    const o = days.get(k), row = { key: k, min: o.min, minD: k, minT: o.minT, max: o.max, maxD: k, maxT: o.maxT };
+    const mk = k.slice(0, 7), a = byMonth.get(mk);
+    if (!a) byMonth.set(mk, { ...row, key: mk });
+    else {
+      if (o.min < a.min) { a.min = o.min; a.minD = k; a.minT = o.minT; }
+      if (o.max > a.max) { a.max = o.max; a.maxD = k; a.maxT = o.maxT; }
+    }
+    return row;
   });
   months = [...byMonth.values()];
 }
 
-// Auf dem Handy gesammelte Tage dazumischen, damit nach der Verlaufsdatei keine Lücke entsteht
-function mergeLocal() {
-  const local = store.get(STORE_DAYS) || {};
-  for (const d in local) { const o = local[d]; addValue(d, o.minT, o.min); addValue(d, o.maxT, o.max); }
-}
-
+// Verlauf seit 2000. Klappt es nicht, versucht es das nächste Aktualisieren erneut.
 async function loadHistory() {
-  const res = await fetch('verlauf.csv');
-  if (!res.ok) throw new Error('verlauf.csv ' + res.status);
-  const lines = (await res.text()).split('\n');
-  for (let i = 1; i < lines.length; i++) {
-    const p = lines[i].split(',');
-    if (p.length >= 5) days.set(p[0], { min: +p[1], minT: p[2], max: +p[3], maxT: p[4] });
-  }
+  if (csvState === 'loading' || csvState === 'ok') return;
+  csvState = 'loading'; showNote();
+  try {
+    const lines = (await (await load('verlauf.csv', {}, 60000)).text()).trim().split('\n').slice(1);
+    for (const line of lines) {
+      const [d, min, minT, max, maxT] = line.trim().split(',');
+      if (maxT) csv.set(csvLast = d, { min: +min, minT, max: +max, maxT });
+    }
+    csvState = 'ok';
+  } catch (e) { console.warn(e); csvState = 'error'; }
+  rebuild(); dataChanged();
 }
 
-const closest = (list, targetMs) => {
-  let best = null, gap = Infinity;
-  for (const r of list) { const g = Math.abs(Date.parse(r.timestamp) - targetMs); if (g < gap) { gap = g; best = r; } }
-  return gap <= 45 * 60000 ? best : null;
+// Messwerte der letzten 31 Tage übernehmen. Sie ersetzen den gespeicherten Stand,
+// damit Fehlwerte verschwinden, die PEGELONLINE nachträglich korrigiert.
+function saveDays(list) {
+  const fresh = {};
+  for (const r of list) {
+    const d = r.timestamp.slice(0, 10), t = r.timestamp.slice(11, 16);
+    const v = { min: r.value, minT: t, max: r.value, maxT: t };
+    fresh[d] = fresh[d] ? widen(fresh[d], v) : v;
+  }
+  // Der erste Tag ist meist angeschnitten: nur dazunehmen, wenn er schon bekannt ist
+  const first = list[0].timestamp;
+  if (first.slice(11, 16) > '00:00' && Object.keys(fresh).length > 1) {
+    const d = first.slice(0, 10);
+    if (local[d]) fresh[d] = widen(local[d], fresh[d]); else delete fresh[d];
+  }
+  Object.assign(local, fresh);
+  store.set(STORE_DAYS, local);
+}
+
+const isValue = r => !!r && typeof r.value === 'number' && !Number.isNaN(Date.parse(r.timestamp));
+const closest = (list, target) => {
+  let best = null, gap = 45 * 60000;
+  for (const r of list) { const g = Math.abs(Date.parse(r.timestamp) - target); if (g <= gap) { gap = g; best = r; } }
+  return best;
 };
 
 // Nur eine Abfrage gleichzeitig
 let pending = null;
-const refresh = () => pending || (pending = loadCurrent().finally(() => { pending = null; }));
+function refresh() {
+  loadHistory();
+  return pending || (pending = loadCurrent().finally(() => { pending = null; }));
+}
 
 async function loadCurrent() {
-  const btn = $('reload');
-  btn.disabled = true; btn.textContent = 'Wird geladen …';
+  const btn = $('reload'), json = url => load(API + url, { cache: 'no-store' }).then(res => res.json());
+  btn.setAttribute('aria-busy', 'true'); btn.textContent = 'Wird geladen …';
   try {
-    const [stRes, msRes] = await Promise.all([
-      fetch(API + '.json?includeTimeseries=true&includeCurrentMeasurement=true&includeCharacteristicValues=true', { cache: 'no-store' }),
-      fetch(API + '/W/measurements.json?start=P31D', { cache: 'no-store' })
+    const [st, ms] = await Promise.allSettled([
+      json('.json?includeTimeseries=true&includeCurrentMeasurement=true&includeCharacteristicValues=true'),
+      json('/W/measurements.json?start=P31D')
     ]);
-    if (!stRes.ok || !msRes.ok) throw new Error('HTTP ' + stRes.status + '/' + msRes.status);
-    const st = await stRes.json(), ms = await msRes.json();
-    const w = st.timeseries.find(t => t.shortname === 'W');
-    const cur = w.currentMeasurement;
-    const overlay = store.get(STORE_DAYS) || {};
-    for (const r of ms) {
-      if (typeof r.value === 'number') addValue(r.timestamp.slice(0, 10), r.timestamp.slice(11, 16), r.value, overlay);
+    if (st.reason && ms.reason) throw st.reason;
+    const series = (st.value?.timeseries || []).find(t => t.shortname === 'W') || {};
+    const list = Array.isArray(ms.value) ? ms.value.filter(isValue) : [];
+    // Fehlt der aktuelle Wert, gilt der letzte Messwert der Reihe
+    const cur = isValue(series.currentMeasurement) ? series.currentMeasurement : list[list.length - 1];
+    if (list.length) saveDays(list);
+    if (cur) {
+      const t = Date.parse(cur.timestamp), h3 = closest(list, t - 3 * 3600000), h24 = closest(list, t - 24 * 3600000);
+      const mean = (series.characteristicValues || []).find(c => c.shortname === 'MW');
+      now = {
+        value: cur.value, ts: cur.timestamp, state: cur.stateMnwMhw,
+        trend: h3 ? cur.value - h3.value : null,
+        yesterday: h24 ? h24.value : null,
+        mean: mean ? mean.value : now?.mean ?? null
+      };
+      store.set(STORE_NOW, now);
     }
-    addValue(cur.timestamp.slice(0, 10), cur.timestamp.slice(11, 16), cur.value, overlay);
-    store.set(STORE_DAYS, overlay);
-
-    const t = Date.parse(cur.timestamp);
-    const h3 = closest(ms, t - 3 * 3600000), h24 = closest(ms, t - 24 * 3600000);
-    const mean = (w.characteristicValues || []).find(c => c.shortname === 'MW');
-    now = {
-      value: cur.value, ts: cur.timestamp, state: cur.stateMnwMhw,
-      trend: h3 ? cur.value - h3.value : null,
-      yesterday: h24 ? h24.value : null,
-      mean: mean ? mean.value : (now && now.mean) || null
-    };
-    store.set(STORE_NOW, now);
-    lastError = false;
+    const age = cur ? Math.floor((Date.now() - Date.parse(cur.timestamp)) / 3600000) : 0;
+    notice = !cur ? 'Die Messstelle liefert gerade keinen Wert.'
+      : age >= 2 ? `Die Messstelle hat seit über ${age} Stunden keinen neuen Wert geliefert.` : '';
     rebuild(); dataChanged();
   } catch (e) {
     console.warn(e);
-    lastError = true;
+    notice = (navigator.onLine ? 'PEGELONLINE antwortet gerade nicht.' : 'Keine Internetverbindung.')
+      + (now ? ' Angezeigt wird der zuletzt geladene Wert.' : ' Bitte später auf Aktualisieren tippen.');
   }
-  btn.disabled = false; btn.textContent = 'Aktualisieren';
+  btn.removeAttribute('aria-busy'); btn.textContent = 'Aktualisieren';
   renderNow();
 }
 
-/* ---------- Reiter 1: aktueller Pegel ---------- */
+/* ---------- Pegel ---------- */
 function renderStaff(cm) {
-  const svg = $('staff'), W = svg.clientWidth || 74, H = svg.clientHeight || 340;
+  const svg = $('staff'), W = svg.clientWidth, H = svg.clientHeight;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.textContent = '';
   const top = 12, bottom = H - 12, x = W - 30, sw = 22;
@@ -432,7 +501,7 @@ function renderStaff(cm) {
   river.hidden = cm == null;
   if (cm == null) return;
   const yy = y(Math.max(0, Math.min(1000, cm)));
-  river.style.top = (svg.getBoundingClientRect().top - svg.parentElement.getBoundingClientRect().top + yy - 8) + 'px';
+  river.style.top = yy - 8 + 'px';
   // unter Wasser: Latte blau getönt statt rot-weiß
   svg.append(svgEl('rect', { class: 'under', x: x + 0.75, y: yy, width: sw - 1.5, height: bottom - yy }));
   for (let i = 0; i < 10; i += 2) {
@@ -470,113 +539,120 @@ function updateSky() {
 function renderNow() {
   updateSky();
   const banner = $('banner');
-  if (!now) {
-    $('level').textContent = '–';
-    banner.hidden = !lastError;
-    banner.textContent = 'Der Pegel konnte nicht geladen werden. Bitte die Internetverbindung prüfen und auf Aktualisieren tippen.';
-    renderStaff(null);
-    return;
-  }
-  $('level').innerHTML = m(now.value) + '<small>m</small>';
+  banner.hidden = !notice; banner.textContent = notice;
+  if (!now) return renderStaff(null);
+  put($('level'), m(now.value) + '<small>m</small>');
   const st = { low: 'Niedrigwasser', normal: 'Normaler Wasserstand', high: 'Hochwasser' }[now.state];
   const status = $('status');
-  status.hidden = !st; status.textContent = st || ''; status.className = 'status ' + (now.state || '');
-  const day = now.ts.slice(0, 10);
-  $('f-time').textContent = (day === localDay() ? 'heute' : dateDE(day)) + ', ' + now.ts.slice(11, 16) + ' Uhr';
-  const tr = now.trend;
-  $('f-trend').innerHTML = tr == null ? '–'
+  status.hidden = !st; status.textContent = st || ''; status.className = 'status ' + (st ? now.state : '');
+  const day = now.ts.slice(0, 10), tr = now.trend;
+  put($('f-time'), (day === today() ? 'heute' : dateDE(day)) + ', ' + now.ts.slice(11, 16) + ' Uhr');
+  put($('f-trend'), tr == null ? '–'
     : tr >= 2 ? `${arrowIcon(-90)} steigt <span>+${tr} cm in 3 Std.</span>`
     : tr <= -2 ? `${arrowIcon(90)} fällt <span>−${-tr} cm in 3 Std.</span>`
-    : `${arrowIcon(0)} gleichbleibend`;
-  $('f-yesterday').innerHTML = now.yesterday != null ? `${m(now.yesterday)} m <span>(heute ${signed(now.value - now.yesterday)})</span>` : '–';
-  $('f-mean').innerHTML = now.mean != null ? `${m(now.mean)} m <span>(aktuell ${signed(now.value - now.mean)})</span>` : '–';
-  const ageH = (Date.now() - Date.parse(now.ts)) / 3600000;
-  banner.hidden = !lastError && !(ageH > 2);
-  banner.textContent = lastError ? 'Keine Verbindung. Angezeigt wird der zuletzt geladene Wert.'
-    : 'Die Messstelle hat seit über ' + Math.floor(ageH) + ' Stunden keinen neuen Wert geliefert.';
+    : `${arrowIcon(0)} gleichbleibend`);
+  put($('f-yesterday'), now.yesterday != null ? `${m(now.yesterday)} m <span>(heute ${signed(now.value - now.yesterday)})</span>` : '–');
+  put($('f-mean'), now.mean != null ? `${m(now.mean)} m <span>(aktuell ${signed(now.value - now.mean)})</span>` : '–');
   renderStaff(now.value);
 }
 
-/* ---------- Reiter 2: Verlauf je Monat ---------- */
-let chartReady = false, curIdx = 0, curKey = null, onLatest = true, ticking = false;
-const rendered = new Set();
+/* ---------- Verlauf je Monat ---------- */
+let pagerKeys = '', curIdx = 0, curKey = null, onLatest = true;
+const rendered = new Set();   // Nummern der gezeichneten Monate
 const selected = new Map();   // Monat -> gewählter Tag
 
 function setupPager() {
-  const pager = $('pager');
-  if (pager.children.length !== months.length) {
-    pager.textContent = '';
-    rendered.clear();
-    const frag = document.createDocumentFragment();
-    for (const a of months) {
-      const p = document.createElement('div');
-      p.className = 'page gutter'; p.dataset.key = a.key;
-      p.setAttribute('aria-label', monthName(a.key));
-      frag.append(p);
-    }
-    pager.append(frag);
-    // Wer auf dem neuesten Monat war, bleibt dort, auch wenn ein neuer Monat dazukommt
-    const keep = onLatest ? -1 : months.findIndex(a => a.key === curKey);
-    curIdx = keep < 0 ? months.length - 1 : keep;
-  }
+  const keys = months.map(a => a.key).join();
+  if (keys === pagerKeys) return;
+  pagerKeys = keys;
+  rendered.clear();
+  $('pager').replaceChildren(...months.map(() => {
+    const p = document.createElement('div');
+    p.className = 'page gutter'; p.inert = true;
+    return p;
+  }));
   const years = [...new Set(months.map(a => a.key.slice(0, 4)))];
-  $('m-year').innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
-  $('m-month').innerHTML = MONTHS.map((n, i) => `<option value="${String(i + 1).padStart(2, '0')}">${n}</option>`).join('');
+  $('m-year').innerHTML = years.map(y => `<option>${y}</option>`).join('');
+  // Wer auf dem neuesten Monat war, bleibt dort, auch wenn ein neuer Monat dazukommt
+  const keep = onLatest ? -1 : months.findIndex(a => a.key === curKey);
+  curIdx = keep < 0 ? months.length - 1 : keep;
 }
 
+// Genaue Seitenbreite: gerundet summiert sich der Fehler über mehr als 300 Monate
+const pageWidth = () => $('pager').getBoundingClientRect().width;
+
+let target = null;   // Ziel eines laufenden Sprungs; bis dahin zählt die Scrollposition nicht
 function jumpTo(idx, smooth) {
   idx = Math.max(0, Math.min(months.length - 1, idx));
-  const pager = $('pager');
-  pager.scrollTo({ left: idx * pager.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+  const pager = $('pager'), left = idx * pageWidth();
+  target = Math.abs(pager.scrollLeft - left) > 1 ? idx : null;
+  pager.scrollTo({ left, behavior: smooth && !calm.matches ? 'smooth' : 'auto' });
+  goTo(idx);
+}
+
+function goTo(idx) {
+  const pages = $('pager').children;
+  if (pages[curIdx]) pages[curIdx].inert = true;   // Nachbarmonate nicht per Tab-Taste erreichbar
   curIdx = idx;
-  syncBar(); renderNear();
-}
-
-function syncBar() {
-  const a = months[curIdx];
-  if (!a) return;
-  curKey = a.key; onLatest = curIdx === months.length - 1;
-  $('m-year').value = a.key.slice(0, 4);
-  $('m-month').value = a.key.slice(5, 7);
-  $('m-prev').disabled = curIdx === 0;
+  pages[idx].inert = false;
+  curKey = months[idx].key; onLatest = idx === months.length - 1;
+  $('m-year').value = curKey.slice(0, 4);
+  $('m-month').value = curKey.slice(5, 7);
+  $('m-prev').disabled = idx === 0;
   $('m-next').disabled = onLatest;
-}
-
-function renderNear() {
-  const pager = $('pager');
-  for (const i of [...rendered]) if (Math.abs(i - curIdx) > 2) { pager.children[i].textContent = ''; rendered.delete(i); }
-  for (let i = curIdx - 1; i <= curIdx + 1; i++) {
-    if (i >= 0 && i < months.length && !rendered.has(i)) { renderMonth(i); rendered.add(i); }
-  }
+  // Nachbarn zeichnen, weit entfernte Monate wieder leeren
+  for (const i of rendered) if (Math.abs(i - idx) > 2) { pages[i].textContent = ''; rendered.delete(i); }
+  for (let i = Math.max(0, idx - 1); i <= Math.min(months.length - 1, idx + 1); i++) if (!rendered.has(i)) renderMonth(i);
 }
 
 function renderMonth(i) {
   const a = months[i], page = $('pager').children[i];
+  const scroll = page.scrollTop, focused = page.contains(document.activeElement);
   page.innerHTML = `
     <div class="stats">
       <div class="stat"><span>Niedrigster</span><b>${m(a.min)} m</b><span>${dateShort(a.minD)}, ${a.minT} Uhr</span></div>
       <div class="stat"><span>Höchster</span><b>${m(a.max)} m</b><span>${dateShort(a.maxD)}, ${a.maxT} Uhr</span></div>
     </div>
-    <div class="chart"></div>
-    <p class="dayinfo" aria-live="polite"></p>`;
-  drawChart(page, a);
-  showDay(page, selected.get(a.key));
+    <div class="chart" role="slider" tabindex="0" aria-label="${monthName(a.key)}, Tag wählen" aria-valuemin="1" aria-valuemax="${daysInMonth(a.key)}"></div>
+    <p class="dayinfo"></p>`;
+  const chart = page.querySelector('.chart');
+  drawChart(chart, a);
+  chart.addEventListener('click', e => {
+    const d = e.target.dataset.d;
+    if (d) { selected.set(a.key, selected.get(a.key) === d ? null : d); showDay(page, a.key); }
+  });
+  chart.addEventListener('keydown', e => stepDay(e, page, a.key));
+  showDay(page, a.key);
+  page.scrollTop = scroll;
+  if (focused) chart.focus({ preventScroll: true });
+  rendered.add(i);
 }
 
-function showDay(page, d) {
-  const o = d && days.get(d);
-  page.querySelector('.dayinfo').innerHTML = o
-    ? `<strong>${weekday(d)}, ${dateDE(d)}</strong><br>von ${m(o.min)} m (${o.minT} Uhr) bis ${m(o.max)} m (${o.maxT} Uhr)`
+// Tag per Pfeiltasten wählen
+function stepDay(e, page, key) {
+  const list = dayRows.filter(r => r.key.startsWith(key)).map(r => r.key), last = list.length - 1;
+  const i = list.indexOf(selected.get(key));
+  const next = { ArrowRight: i + 1, ArrowUp: i + 1, ArrowLeft: i < 0 ? last : i - 1, ArrowDown: i < 0 ? last : i - 1, Home: 0, End: last }[e.key];
+  if (next === undefined) return;
+  e.preventDefault();
+  selected.set(key, list[Math.max(0, Math.min(last, next))]);
+  showDay(page, key);
+}
+
+function showDay(page, key) {
+  const d = selected.get(key), o = d && days.get(d), chart = page.querySelector('.chart');
+  const range = o && `von ${m(o.min)} m (${o.minT} Uhr) bis ${m(o.max)} m (${o.maxT} Uhr)`;
+  page.querySelector('.dayinfo').innerHTML = o ? `<strong>${weekday(d)}, ${dateDE(d)}</strong><br>${range}`
     : 'Auf einen Tag tippen zeigt seine Werte. Zum Blättern wischen.';
-  page.querySelectorAll('.barm').forEach(b => b.classList.toggle('sel', b.dataset.d === d));
+  chart.setAttribute('aria-valuenow', o ? +d.slice(8) : 1);
+  chart.setAttribute('aria-valuetext', o ? `${weekday(d)}, ${dateDE(d)}: ${range}` : 'kein Tag gewählt');
+  chart.querySelectorAll('.barm').forEach(b => b.classList.toggle('sel', b.dataset.d === d));
 }
 
-function drawChart(page, a) {
-  const box = page.querySelector('.chart');
+function drawChart(box, a) {
   const W = box.clientWidth, H = box.clientHeight;
   if (!W || !H) return;
-  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img',
-    'aria-label': `${monthName(a.key)}: Pegel von ${m(a.min)} bis ${m(a.max)} Meter` + (now ? `, aktuell ${m(now.value)} Meter` : '') });
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' });
   const L = 54, R = 8, T = 12, B = 26;
   const cur = now ? now.value : null;
   let lo = a.min, hi = a.max;
@@ -595,12 +671,12 @@ function drawChart(page, a) {
   }
   for (const d of [1, 8, 15, 22, 29]) if (d <= nDays)
     svg.append(svgEl('text', { class: 'tick', x: x(d) + colW / 2, y: H - 6, 'text-anchor': 'middle' }, String(d)));
-  const today = localDay();
-  const barW = Math.max(3, Math.min(colW - 3, 10));
+  const todayKey = today();
+  const barW = Math.max(3, Math.min(colW - 3, 20));
   const hits = [];
   for (let d = 1; d <= nDays; d++) {
-    const key = a.key + '-' + String(d).padStart(2, '0'), o = days.get(key);
-    if (key === today) svg.append(svgEl('rect', { class: 'todaycol', x: x(d), y: T, width: colW, height: H - T - B }));
+    const key = a.key + '-' + two(d), o = days.get(key);
+    if (key === todayKey) svg.append(svgEl('rect', { class: 'todaycol', x: x(d), y: T, width: colW, height: H - T - B }));
     if (!o) continue;
     const top = y(o.max);
     svg.append(svgEl('rect', { class: 'barm', 'data-d': key, x: x(d) + (colW - barW) / 2, y: top, width: barW, height: Math.max(y(o.min) - top, 4), rx: Math.min(2, barW / 2) }));
@@ -615,83 +691,78 @@ function drawChart(page, a) {
     svg.append(svgEl('rect', { class: 'now-pill', x: W - R - pw, y: py, width: pw, height: ph, rx: 12 }));
     svg.append(svgEl('text', { class: 'now-label', x: W - R - pw / 2, y: py + 17, 'text-anchor': 'middle' }, label));
   }
-  // Tippflächen über die ganze Höhe, ein Listener für alle
-  svg.append(...hits);
-  svg.addEventListener('click', e => {
-    const key = e.target.classList.contains('hit') && e.target.dataset.d;
-    if (!key) return;
-    if (selected.get(a.key) === key) selected.delete(a.key); else selected.set(a.key, key);
-    showDay(page, selected.get(a.key));
-  });
-  box.textContent = ''; box.append(svg);
-}
-
-function redrawCharts() {
-  if (!chartReady) return;
-  const pager = $('pager');
-  for (const i of rendered) pager.children[i].textContent = '';
-  rendered.clear();
-  renderNear();
+  svg.append(...hits);   // Tippflächen über die ganze Höhe
+  box.replaceChildren(svg);
 }
 
 function showChart() {
-  if (!months.length) return;
+  const empty = !months.length;
+  for (const id of ['m-prev', 'm-next', 'm-month', 'm-year']) $(id).disabled = empty;
+  if (empty) return;
   setupPager();
-  chartReady = true;
   jumpTo(curIdx, false);
-  redrawCharts();
+  for (const i of rendered) renderMonth(i);   // schon gezeichnete Monate auffrischen
 }
 
+let settle;
+const scrolledTo = () => {
+  const idx = Math.round($('pager').scrollLeft / (pageWidth() || 1));
+  if (target == null && idx !== curIdx && months[idx]) goTo(idx);
+};
 $('pager').addEventListener('scroll', () => {
-  if (ticking) return;
-  ticking = true;
-  requestAnimationFrame(() => {
-    ticking = false;
-    const pager = $('pager');
-    if (!pager.clientWidth) return;
-    const idx = Math.round(pager.scrollLeft / pager.clientWidth);
-    if (idx !== curIdx && idx >= 0 && idx < months.length) { curIdx = idx; syncBar(); renderNear(); }
-  });
+  clearTimeout(settle);
+  settle = setTimeout(() => { target = null; scrolledTo(); }, 150);   // steht still: Position gilt wieder
+  if (target == null) requestAnimationFrame(scrolledTo);
 }, { passive: true });
+$('pager').addEventListener('pointerdown', () => { target = null; });
 $('m-prev').addEventListener('click', () => jumpTo(curIdx - 1, true));
 $('m-next').addEventListener('click', () => jumpTo(curIdx + 1, true));
 function pick() {
   const key = $('m-year').value + '-' + $('m-month').value;
-  let idx = months.findIndex(a => a.key === key);
-  if (idx < 0) idx = key < months[0].key ? 0 : months.length - 1;   // Monat nicht vorhanden: nächster passender
-  jumpTo(idx, false);
+  const idx = months.findIndex(a => a.key >= key);   // Monat fehlt: der nächste danach, sonst der letzte
+  jumpTo(idx < 0 ? months.length - 1 : idx, false);
 }
+$('m-month').innerHTML = monthOptions;
 $('m-year').addEventListener('change', pick);
 $('m-month').addEventListener('change', pick);
 
-/* ---------- Reiter 3: Tabelle ---------- */
+/* ---------- Tabelle ---------- */
 const tbl = { mode: 'month', sort: 'key', dir: -1, limit: 100 };
 
 function setupFilters() {
+  const f = $('f-year'), old = f.value;
   const years = [...new Set(months.map(a => a.key.slice(0, 4)))].reverse();
-  const yv = $('f-year').value, mv = $('f-month').value;
-  $('f-year').innerHTML = '<option value="">Alle</option>' + years.map(y => `<option>${y}</option>`).join('');
-  $('f-month').innerHTML = '<option value="">Alle</option>' + MONTHS.map((n, i) => `<option value="${String(i + 1).padStart(2, '0')}">${n}</option>`).join('');
-  $('f-year').value = yv; $('f-month').value = mv;
+  put(f, '<option value="">Alle</option>' + years.map(y => `<option>${y}</option>`).join(''));
+  f.value = old;
+}
+$('f-month').innerHTML = '<option value="">Alle</option>' + monthOptions;
+
+// Suchtext einer Zeile, wird nur einmal gebaut
+function haystack(r) {
+  if (!r.text) {
+    const mk = r.key.slice(0, 7), day = r.key.length > 7 ? ` ${dateDE(r.key)} ${r.key} ${weekday(r.key)}` : '';
+    r.text = `${monthName(mk)} ${mk.slice(5)}.${mk.slice(0, 4)} ${mk}${day}`.toLowerCase();
+  }
+  return r.text;
 }
 
-function haystack(r) {
-  const mk = r.key.slice(0, 7), base = monthName(mk) + ' ' + mk.slice(5, 7) + '.' + mk.slice(0, 4) + ' ' + mk;
-  return (r.key.length > 7 ? base + ' ' + dateDE(r.key) + ' ' + r.key + ' ' + weekday(r.key) : base).toLowerCase();
-}
+// 1.7.2021 und 1.7.21 wie 01.07.2021 behandeln
+const words = () => $('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean).map(w => w
+  .replace(/(^|\.)(\d)(?=\.)/g, (_, dot, d) => dot + '0' + d)
+  .replace(/^(\d\d\.\d\d\.)(\d\d)$/, (_, dm, y) => dm + '20' + y));
+const isDate = w => /^\d\d\.(0[1-9]|1[0-2])(\.|$)/.test(w) || /^\d{4}-\d\d-\d/.test(w);
 
 function filtered() {
   const year = $('f-year').value, mon = $('f-month').value;
   const lo = num($('f-min').value), hi = num($('f-max').value);
-  const q = $('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const q = words();
   return (tbl.mode === 'month' ? months : dayRows).filter(r => {
     if (year && r.key.slice(0, 4) !== year) return false;
     if (mon && r.key.slice(5, 7) !== mon) return false;
     // Zeile passt, wenn der Pegel in diesem Zeitraum im gesuchten Bereich lag
     if (lo != null && dm(r.max) < lo) return false;
     if (hi != null && dm(r.min) > hi) return false;
-    if (q.length) { const h = haystack(r); if (!q.every(t => h.includes(t))) return false; }
-    return true;
+    return q.every(w => haystack(r).includes(w));
   });
 }
 
@@ -712,7 +783,7 @@ function renderTable() {
   $('more').hidden = rows.length <= tbl.limit;
   $('more').textContent = `Weitere anzeigen (noch ${(rows.length - tbl.limit).toLocaleString('de-DE')})`;
   const unit = isMonth ? (rows.length === 1 ? 'Monat' : 'Monate') : (rows.length === 1 ? 'Tag' : 'Tage');
-  if (!rows.length) $('summary').textContent = 'Keine Einträge. Bitte die Filter ändern.';
+  if (!rows.length) $('summary').textContent = months.length ? 'Keine Einträge. Bitte die Filter ändern.' : '';
   else {
     let lo = rows[0], hi = rows[0];
     for (const r of rows) { if (r.min < lo.min) lo = r; if (r.max > hi.max) hi = r; }
@@ -720,8 +791,8 @@ function renderTable() {
   }
   document.querySelectorAll('thead th').forEach(th => {
     const b = th.querySelector('button'), active = b.dataset.sort === s;
-    const base = { key: 'Zeitraum', min: 'Niedrigster', max: 'Höchster' }[b.dataset.sort];
-    b.textContent = base + (active ? (dir < 0 ? ' ▼' : ' ▲') : '');
+    b.querySelector('svg')?.remove();
+    if (active) b.insertAdjacentHTML('beforeend', ' ' + arrowIcon(dir < 0 ? 90 : -90));
     if (active) th.setAttribute('aria-sort', dir < 0 ? 'descending' : 'ascending'); else th.removeAttribute('aria-sort');
   });
 }
@@ -734,7 +805,11 @@ function setMode(mode) {
 }
 $('mode-month').addEventListener('click', () => setMode('month'));
 $('mode-day').addEventListener('click', () => setMode('day'));
-$('filters').addEventListener('input', () => { tbl.limit = 100; renderTable(); });
+$('filters').addEventListener('input', e => {
+  // Ein Datum in der Suche gibt es nur in der Tagesansicht
+  if (e.target.id === 'q' && tbl.mode === 'month' && words().some(isDate)) return setMode('day');
+  tbl.limit = 100; renderTable();
+});
 $('filters').addEventListener('submit', e => e.preventDefault());
 $('filters').addEventListener('reset', () => setTimeout(() => { tbl.limit = 100; renderTable(); }, 0));
 $('more').addEventListener('click', () => { tbl.limit += 200; renderTable(); });
@@ -749,50 +824,82 @@ document.querySelector('thead').addEventListener('click', e => {
 let activeView = 'now';
 const themeColor = document.querySelector('meta[name="theme-color"]');
 
+// Verlauf und Tabelle nur neu zeichnen, wenn sich etwas geändert hat
+let drawn = '';
 function dataChanged() {
+  showNote();
+  const last = dayRows[dayRows.length - 1];
+  const stamp = JSON.stringify([days.size, last, now?.ts, now?.value, csvState]);
+  if (stamp === drawn) return;
+  drawn = stamp;
   setupFilters();
   if (activeView === 'table') renderTable();
-  if (activeView === 'chart') { setupPager(); jumpTo(curIdx, false); redrawCharts(); }
-  else if (chartReady) { rendered.clear(); $('pager').textContent = ''; }
+  if (activeView === 'chart') showChart();
+}
+
+function showNote() {
+  const text = { loading: 'Verlauf wird geladen …', error: 'Der Verlauf seit 2000 konnte nicht geladen werden. Beim nächsten Aktualisieren wird es erneut versucht.' }[csvState];
+  document.querySelectorAll('.note').forEach(n => { n.hidden = !text; n.textContent = text || ''; });
 }
 
 function setView(v) {
   activeView = v;
-  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.view === v));
+  document.querySelectorAll('nav button').forEach(b => b.dataset.view === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   for (const n of ['now', 'chart', 'table', 'settings']) $('view-' + n).hidden = n !== v;
-  if (v !== 'now') themeColor.content = '#ffffff';   // auf der Startseite setzt updateSky() die Farbe
   if (v === 'chart') showChart();
   if (v === 'table') renderTable();
-  if (v === 'now') renderNow();
+  if (v === 'now') { applyUpdate(); renderNow(); }
+  else themeColor.content = '#ffffff';   // auf der Startseite setzt updateSky() die Farbe
 }
 document.querySelector('nav').addEventListener('click', e => {
   const b = e.target.closest('button'); if (b) setView(b.dataset.view);
 });
 $('reload').addEventListener('click', refresh);
 
-// Immer aktualisieren, sobald die App geöffnet oder wieder nach vorne geholt wird.
-// Startwert jetzt: den ersten Abruf macht start() selbst, erst nach dem Laden des Verlaufs.
-let lastRefresh = Date.now();
+// Immer aktualisieren, sobald die App geöffnet oder wieder nach vorne geholt wird
+let lastRefresh = 0;
 function refreshIfOpen() {
   if (document.visibilityState !== 'visible' || Date.now() - lastRefresh < 30000) return;
   lastRefresh = Date.now();
-  refresh();
+  refresh(); checkVersion();
 }
-document.addEventListener('visibilitychange', refreshIfOpen);
+document.addEventListener('visibilitychange', () => { applyUpdate(); refreshIfOpen(); });
 window.addEventListener('pageshow', refreshIfOpen);
-setInterval(() => { lastRefresh = 0; refreshIfOpen(); }, CONFIG.refreshMinutes * 60000);
+window.addEventListener('online', () => { lastRefresh = 0; refreshIfOpen(); });
+setInterval(refreshIfOpen, CONFIG.refreshMinutes * 60000);
 
 let resizeTimer;
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
-    if (activeView === 'chart') { jumpTo(curIdx, false); redrawCharts(); }
+    if (activeView === 'chart') showChart();
     if (activeView === 'now') renderNow();
   }, 150);
 });
 
-// Optionen: Version und Installation als App
+/* ---------- Neue Version ---------- */
+// Der Cache des Service Workers trägt die Versionsnummer. Ist sie höher, läuft hier noch die alte Seite: neu laden,
+// aber nur auf der Startseite oder im Hintergrund, damit niemand mitten im Lesen herausfliegt.
+let updateReady = false, worker = null, lastCheck = Date.now();
+function applyUpdate() {
+  if (updateReady && (activeView === 'now' || document.hidden)) { updateReady = false; location.reload(); }
+}
+function checkVersion() {   // höchstens einmal pro Stunde
+  if (!worker || Date.now() - lastCheck < 3600000) return;
+  lastCheck = Date.now();
+  worker.update().catch(() => {});
+}
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => { worker = reg; return reg.update(); }).catch(() => {});
+  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', async () => {
+    updateReady = (await caches.keys()).some(k => k.startsWith('rheinpegel-') && +k.slice(11) > +CONFIG.version);
+    applyUpdate();
+  });
+}
+
+/* ---------- Optionen ---------- */
 $('ver').textContent = 'Version ' + CONFIG.version + ', ' + CONFIG.date;
+$('install-group').hidden = matchMedia('(display-mode: standalone)').matches || !!navigator.standalone;
 let installEvent = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; });
 $('install').addEventListener('click', async () => {
@@ -800,27 +907,14 @@ $('install').addEventListener('click', async () => {
   const h = $('install-hint');
   h.textContent = location.protocol === 'file:'
     ? 'Die Installation geht nur über eine https-Adresse. Bitte die Seite über ihre Internetadresse öffnen.'
-    : 'Im Browser-Menü (drei Punkte) „Zum Startbildschirm hinzufügen“ wählen, am PC in der Adressleiste „App installieren“.';
+    : 'Android: im Browser-Menü (drei Punkte) „Zum Startbildschirm hinzufügen“. iPhone: Teilen, dann „Zum Home-Bildschirm“. PC: in der Adressleiste „App installieren“.';
   h.hidden = false;
 });
-window.addEventListener('appinstalled', () => { $('install').hidden = true; $('install-hint').hidden = true; });
+window.addEventListener('appinstalled', () => { $('install-group').hidden = true; });
 
-(async function start() {
-  renderNow();
-  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
-    // Neue Version übernommen: einmal neu laden, damit sie sofort sichtbar ist
-    if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
-  }
-  try { await loadHistory(); } catch (e) { console.warn(e); }
-  mergeLocal();
-  rebuild();
-  setupFilters();
-  setView('now');
-  lastRefresh = Date.now();
-  refresh();
-})();
+/* ---------- Start ---------- */
+navigator.storage?.persist?.().catch(() => {});   // gesammelte Tage vor dem Aufräumen schützen
+rebuild(); setupFilters(); renderNow(); refreshIfOpen();
 </script>
 </body>
 </html>
